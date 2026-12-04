@@ -30,6 +30,10 @@ struct AnimationComponent {
     int sprite = 0;
 
     void SwitchAnimation(AnimationType type) {
+        if (currentType == type) {
+            return;
+        }
+        
         if (animations.find(type) != animations.end()) {
             currentType = type;
             sprite = 0;

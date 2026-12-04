@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Keyboard.h"
+#include "AnimationComponent.h"
 
 namespace ECSEngine {
 
@@ -47,6 +48,8 @@ public:
             bool jump = isPlayer1 ? input.keydown[Key::W] && !input.lastKeydown[Key::W] : 
                 input.keydown[Key::Up] && !input.lastKeydown[Key::Up];
             bool dash = input.keydown[Key::C] && !input.lastKeydown[Key::C];
+            bool block = isPlayer1 ? input.keydown[Key::V] : input.keydown[Key::Period];
+            bool attack = isPlayer1 ? input.keydown[Key::B] : input.keydown[Key::Slash];
 
             // adjust speed in left/right direction
             float target = 0.f;
@@ -128,6 +131,21 @@ public:
                     mov.velocity.x = dir * kDashVelocity;
                 }
                 input.lastDash = kDashInterval;
+            }
+
+            if (em.template HasComponent<AnimationComponent>(id)) {
+                auto &animation = em.template GetComponent<AnimationComponent>(id);
+                if (!col.onGround) {
+                    animation.SwitchAnimation(AnimationType::Jump);
+                } else if (block) {
+                    animation.SwitchAnimation(AnimationType::Block);
+                } else if (attack) {
+                    animation.SwitchAnimation(AnimationType::Attack);
+                } else if (left != right) {
+                    animation.SwitchAnimation(AnimationType::Walk);
+                } else {
+                    animation.SwitchAnimation(AnimationType::Idle);
+                }
             }
 
             input.lastKeydown = input.keydown;
