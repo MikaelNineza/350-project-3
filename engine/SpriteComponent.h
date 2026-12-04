@@ -18,6 +18,7 @@ public:
     Rect bounds;
     bool worldSpace;  // If false, this sprite is drawn in screen space instead of world space
     float layer = 1.f;
+    bool mirror = false;
 private:
 };
 

@@ -51,6 +51,15 @@ public:
             bool block = isPlayer1 ? input.keydown[Key::V] : input.keydown[Key::Period];
             bool attack = isPlayer1 ? input.keydown[Key::B] : input.keydown[Key::Slash];
 
+            if (em.template HasComponent<SpriteComponent>(id)) {
+                auto &sprite = em.template GetComponent<SpriteComponent>(id);
+                if (!left && right) {
+                    sprite.mirror = false;
+                } else if (left && !right) {
+                    sprite.mirror = true;
+                }
+            }
+
             // adjust speed in left/right direction
             float target = 0.f;
             if (right) {
