@@ -13,13 +13,18 @@ using SpriteID = size_t;
 
 class SpriteManager {
 public:
-    SpriteManager() = default;
+    SpriteManager();
     ~SpriteManager() = default;
     [[nodiscard]] SpriteID RegisterTexture(const std::string& texturePath, const Rect& sourceRect);
-    sf::Sprite& GetSprite(SpriteID id);
+    sf::Sprite &GetSprite(SpriteID id);
+    sf::Texture &GetTexture() {return mTexture; }
+    sf::Image padImage(const sf::Image& img);
+    std::pair<bool, sf::Vector2i> pack(const sf::Vector2i& rectSize);
 
 private:
-    std::unordered_map<std::string, sf::Texture> mTextures;  // keyed by file path
+    sf::Texture mTexture;
+    int mRowMinY, mRowMaxY, mColMinX;
+    std::unordered_map<std::string, SpriteID> mSpriteMap; 
     std::vector<sf::Sprite> mSprites;                        // indexed by SpriteID
 };
 
