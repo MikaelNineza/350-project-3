@@ -21,6 +21,7 @@ struct Animation {
     std::vector<SpriteID> sprites;
     bool loop = true;
     int framesPerSprite = 10;
+    int currentFrame = 0;
 };
 
 struct AnimationComponent {
@@ -32,6 +33,7 @@ struct AnimationComponent {
         if (animations.find(type) != animations.end()) {
             currentType = type;
             sprite = 0;
+            animations[type].currentFrame = 0;
         }
     }
 
