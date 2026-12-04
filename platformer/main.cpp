@@ -1,5 +1,7 @@
 #include <fstream>
 
+#include "AnimationComponent.h"
+#include "AnimationSystem.h"
 #include "CameraSystem.h"
 #include "CollisionComponent.h"
 #include "CollisionSystem.h"
@@ -28,7 +30,7 @@ std::string gResourcePath = "../assets/";
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollowers, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
-        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent
+        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent, ECSEngine::AnimationComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 
 struct LineInfo {
@@ -128,6 +130,23 @@ void LoadMap(Engine& engine, const std::string& path, const std::string& file) {
     }
 }
 
+ECSEngine::AnimationComponent LoadAnimations(ECSEngine::SpriteManager &sm, const std::string& folder) {
+    using ECSEngine::AnimationType;
+    const sf::Vector2f spriteSize(48.f, 48.f);
+    const std::string base = gResourcePath + folder + "/";
+    ECSEngine::AnimationComponent animationComponent;
+    animationComponent.RegisterAnimations(sm, base + "idle.png", AnimationType::Idle, spriteSize, 4, true);
+    animationComponent.RegisterAnimations(sm, base + "run.png", AnimationType::Walk, spriteSize, 6, true);
+    animationComponent.RegisterAnimations(sm, base + "jump.png", AnimationType::Jump, spriteSize, 6, false);
+    animationComponent.RegisterAnimations(sm, base + "attack.png", AnimationType::Attack, spriteSize, 6, false);
+    animationComponent.RegisterAnimations(sm, base + "hurt.png", AnimationType::Attacked, spriteSize, 3, false);
+    animationComponent.RegisterAnimations(sm, base + "death.png", AnimationType::Dead, spriteSize, 6, false);
+    animationComponent.RegisterAnimations(sm, base + "block.png", AnimationType::Block, spriteSize, 6, false);
+
+    animationComponent.currentType = AnimationType::Idle;
+    return animationComponent;
+}
+
 int main(int argc, char* argv[]) {
     if (argc >= 3 && argv[1] == std::string("-path")) {
         gResourcePath = argv[2];
@@ -158,13 +177,15 @@ int main(int argc, char* argv[]) {
 
     // Place player1
     ECSEngine::EntityID playerID = em.CreateEntity("player1");
+    ECSEngine::AnimationComponent animations1 = LoadAnimations(sManager, "player1");
     ECSEngine::SpriteComponent spriteComp;
-    ECSEngine::SpriteID pSprite = sManager.RegisterTexture(gResourcePath + "player1/Woodcutter_attack1.png", ECSEngine::Rect{ECSEngine::Point2D(0, 0), 48, 48});
+    ECSEngine::SpriteID pSprite = animations1.animations[ECSEngine::AnimationType::Idle].sprites[0];
     spriteComp.textureID = pSprite;
     spriteComp.bounds = ECSEngine::Rect{ECSEngine::Point2D(0, 0), 128, 128};
     spriteComp.worldSpace = true;
     player1Spawn.y = player1Spawn.y - 64.f;
     em.AddComponent(playerID, spriteComp);
+    em.AddComponent(playerID, animations1);
     em.AddComponent(playerID, ECSEngine::GravityComponent(ECSEngine::Point2D(0.f, 1000.f)));
     em.AddComponent(playerID, ECSEngine::InputComponent(playerID));
     em.AddComponent(playerID, ECSEngine::LocationComponent{player1Spawn});
@@ -181,13 +202,15 @@ int main(int argc, char* argv[]) {
 
     // Place player2
     ECSEngine::EntityID playerID2 = em.CreateEntity("player2");
+    ECSEngine::AnimationComponent animations2 = LoadAnimations(sManager, "player2");
     ECSEngine::SpriteComponent spriteComp2;
-    ECSEngine::SpriteID pSprite2 = sManager.RegisterTexture(gResourcePath + "player2/SteamMan_attack1.png", ECSEngine::Rect{ECSEngine::Point2D(0, 0), 48, 48});
+    ECSEngine::SpriteID pSprite2 = animations2.animations[ECSEngine::AnimationType::Idle].sprites[0];
     spriteComp2.textureID = pSprite2;
     spriteComp2.bounds = ECSEngine::Rect{ECSEngine::Point2D(0, 0), 128, 128};
     spriteComp2.worldSpace = true;
     player2Spawn.y = player2Spawn.y - 64.f;
     em.AddComponent(playerID2, spriteComp2);
+    em.AddComponent(playerID2, animations2);
     em.AddComponent(playerID2, ECSEngine::GravityComponent(ECSEngine::Point2D(0.f, 1000.f)));
     em.AddComponent(playerID2, ECSEngine::InputComponent(playerID2));
     em.AddComponent(playerID2, ECSEngine::LocationComponent{player2Spawn});
@@ -226,6 +249,7 @@ int main(int argc, char* argv[]) {
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::AnimationSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());

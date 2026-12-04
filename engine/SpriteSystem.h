@@ -48,11 +48,16 @@ public:
                 bounds = engine->GetWindowManager().WorldToWindow(bounds);
             }
 
-            sprite.setPosition({bounds.topLeft.x, bounds.topLeft.y});
-            // https://stackoverflow.com/a/21541729, added {} since we use 3.1
-            sprite.setScale({
-                bounds.width / textureRect.size.x,
-                bounds.height / textureRect.size.y});
+            sf::Vector2f scale{bounds.width / textureRect.size.x, bounds.height / textureRect.size.y};
+            if (sComponent.mirror) {
+                sprite.setPosition({bounds.topLeft.x, bounds.topLeft.y});
+                // https://www.sfml-dev.org/tutorials/3.0/graphics/transform/#scale
+                sprite.setScale({-scale.x, scale.y});
+                
+            } else {
+                sprite.setPosition({bounds.topLeft.x, bounds.topLeft.y});
+                sprite.setScale(scale);
+            }
             window->draw(sprite);
         }
 
