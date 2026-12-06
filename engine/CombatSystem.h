@@ -1,0 +1,123 @@
+#pragma once
+
+#include <vector>
+#include <algorithm>
+
+#include "ECSEngine.h"
+#include "CombatComponent.h"
+#include "ScoreComponent.h"
+#include "SystemManager.h"
+#include "LocationComponent.h"
+#include "SpriteComponent.h"
+#include "MovementComponent.h"
+#include "CollisionComponent.h"
+
+namespace ECSEngine {
+
+template <typename... Components>
+class CombatSystem : public System<Components...> {
+public:
+    const std::string& GetName() const override {
+        static std::string name("CombatSystem");
+        return name;
+    }
+
+    tSystemReturn Run(EngineView<Components...>* engine) override {
+        auto &em = engine->GetEntityManager();
+
+        std::vector<EntityID> fighters;
+        ScoreComponent* sc = nullptr;
+        for (const auto &entity : em) {
+            EntityID id = entity.GetID();
+            if (!em.ValidEntity(id)) {
+                continue;
+            }
+
+            if (em.template HasComponent<CombatComponent>(id)) {
+                fighters.push_back(id);
+            }
+            if (em.template HasComponent<ScoreComponent>(id)) {
+                sc = &em.template GetComponent<ScoreComponent>(id);
+            }
+        }
+
+        if (fighters.size() != 2 || sc == nullptr) {
+            return kContinue;
+        }
+
+        for (EntityID id : fighters) {
+            auto &combat = em.template GetComponent<CombatComponent>(id);
+            if (combat.attackTimer > 0) {
+                combat.attackTimer--;
+            }
+            // if player got attacked, they cant move for a bit
+            if (combat.hurtTimer > 0) {
+                combat.hurtTimer--;
+                em.template GetComponent<MovementComponent>(id).velocity.x *= kHurtFriction;
+            }
+        }
+
+        TestHit(engine, fighters[0], fighters[1], *sc);
+        TestHit(engine, fighters[1], fighters[0], *sc);
+        return kContinue;
+    }
+private:
+    static constexpr float kHurtFriction = 0.9f; // dampen velocity if attacked
+
+    static constexpr float kAttackRange = 60.f;
+    static constexpr float kKnockback = 400.f;
+    static constexpr float kBlockingKnockback = kKnockback / 2.f;
+    static constexpr float kHitDamage = 1.f;
+    static constexpr float kBlockingHitDamage = 0.5f;
+
+    static Rect Box(EntityManager<Components...> &em, EntityID id) {
+        Rect box = em.template GetComponent<CollisionComponent>(id).collisionBox;
+        box.topLeft = box.topLeft + em.template GetComponent<LocationComponent>(id).loc;
+        return box;
+    }
+
+    static bool Overlaps(const Rect& a, const Rect& b) {
+        return a.topLeft.x < b.topLeft.x + b.width && b.topLeft.x < a.topLeft.x + a.width &&
+               a.topLeft.y < b.topLeft.y + b.height && b.topLeft.y < a.topLeft.y + a.height;
+    }
+
+    void TestHit(EngineView<Components...> *engine, EntityID attacker, EntityID defender, ScoreComponent &score) {
+        auto &em = engine->GetEntityManager();
+        auto &ca = em.template GetComponent<CombatComponent>(attacker);
+        auto &cd = em.template GetComponent<CombatComponent>(defender);
+
+        int elapsed = kAttackFrames - ca.attackTimer;
+        bool currHitting = ca.attackTimer > 0 && elapsed >= kAttackHitStart && elapsed <= kAttackHitEnd;
+        if (!currHitting || ca.attackLanded) {
+            return;
+        }
+
+        bool facingLeft = em.template GetComponent<SpriteComponent>(attacker).mirror;
+
+        Rect box = Box(em, attacker);
+
+        Rect hitbox = box;
+        hitbox.width = kAttackRange;
+        hitbox.topLeft.x = facingLeft ? box.topLeft.x - kAttackRange : box.topLeft.x + box.width;
+
+        float &defenderHealth = em.GetType(attacker) == "player2" ? score.player1Health : score.player2Health;
+        if (cd.hurtTimer > 0 || defenderHealth <= 0.f || !Overlaps(hitbox, Box(em, defender))) {
+            return;
+        }
+
+        ca.attackLanded = true;
+        float dir = facingLeft ? -1.f : 1.f;
+        auto &defMovement = em.template GetComponent<MovementComponent>(defender);
+        if (cd.blocking) {
+            defMovement.velocity.x = dir * kBlockingKnockback;
+            defenderHealth = std::max(defenderHealth - kBlockingHitDamage, 0.f);
+        }
+        else {
+            defMovement.velocity.x = dir * kKnockback;
+            defenderHealth = std::max(defenderHealth - kHitDamage, 0.f);
+        }
+        cd.hurtTimer = kHurtFrames;
+        cd.attackTimer = 0;
+    }
+};
+}

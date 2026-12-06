@@ -1,7 +1,17 @@
 #pragma once
 
+#include <algorithm>
+
 #include "Keyboard.h"
 #include "AnimationComponent.h"
+#include "InputComponent.h"
+#include "MovementComponent.h"
+#include "CollisionComponent.h"
+#include "GravityComponent.h"
+#include "SpriteComponent.h"
+#include "ScoreComponent.h"
+#include "CombatComponent.h"
+#include "ECSEngine.h"
 
 namespace ECSEngine {
 
@@ -14,6 +24,7 @@ const float kDashInterval = 25;
 const float kWallJumpVelocityY = 400;
 const float kWallJumpVelocityX = 200;
 const float kDownHeldFallAcceleration = 50;
+const float kBlockSpeed = 0.2f;
 const int kJumpTime = 15;
 
 template <typename... Components>
@@ -26,6 +37,15 @@ public:
 
     tSystemReturn Run(EngineView<Components...>* engine) override {
         auto &em = engine->GetEntityManager();
+        ScoreComponent* score = nullptr;
+
+        for (auto &entity : em) {
+            EntityID id = entity.GetID();
+            if (em.ValidEntity(id) && em.template HasComponent<ScoreComponent>(id)) {
+                score = &em.template GetComponent<ScoreComponent>(id);
+            }
+        }
+
         for (auto &entity : em) {
             EntityID id = entity.GetID();
             if (!em.ValidEntity(id)) {
@@ -49,9 +69,49 @@ public:
                 input.keydown[Key::Up] && !input.lastKeydown[Key::Up];
             bool dash = input.keydown[Key::C] && !input.lastKeydown[Key::C];
             bool block = isPlayer1 ? input.keydown[Key::V] : input.keydown[Key::Period];
-            bool attack = isPlayer1 ? input.keydown[Key::B] : input.keydown[Key::Slash];
+            bool attack = isPlayer1 ? input.keydown[Key::B] && !input.lastKeydown[Key::B] :
+                                    input.keydown[Key::Slash] && !input.lastKeydown[Key::Slash];
 
-            if (em.template HasComponent<SpriteComponent>(id)) {
+            CombatComponent* combat = nullptr;
+            if (em.template HasComponent<CombatComponent>(id)) {
+                combat = &em.template GetComponent<CombatComponent>(id);
+            }
+
+            bool dead = score != nullptr && (isPlayer1 ? score->player1Health : score->player2Health) <= 0.f;
+            bool stunned = dead || (combat != nullptr && combat->hurtTimer > 0);
+
+            // players that got attacked cant move; check if dead, continue
+            if (stunned) {
+                if (dead) {
+                    mov.velocity.x = 0.f;
+                }
+                if (em.template HasComponent<AnimationComponent>(id)) {
+                    auto &animation = em.template GetComponent<AnimationComponent>(id);
+                    animation.SwitchAnimation(dead ? AnimationType::Dead : AnimationType::Attacked);
+                }
+                input.lastKeydown = input.keydown;
+                continue;
+            }
+
+            if (combat != nullptr) {
+                combat->blocking = block && col.onGround; // can only block if on ground
+                // attack gets initiated if player not on cooldown, player is on ground, and player isnt blocking
+                if (attack && combat->attackTimer == 0 && col.onGround && !combat->blocking) {
+                    combat->attackTimer = kAttackFrames;
+                    combat->attackLanded = false;
+                }
+            }
+
+            bool attacking = combat && combat->attackTimer > 0;
+            bool blocking = combat && combat->blocking;
+            // attacking players dont move
+            if (attacking) {
+                right = false;
+                left = false;
+            }
+
+            // players can block and move other direction without flipping sprite
+            if (!blocking && em.template HasComponent<SpriteComponent>(id)) {
                 auto &sprite = em.template GetComponent<SpriteComponent>(id);
                 if (!left && right) {
                     sprite.mirror = false;
@@ -67,6 +127,11 @@ public:
             }
             if (left) {
                 target -= kMaxRunVelocity;
+            }
+
+            // move very slowly if blocking
+            if (blocking) {
+                target *= kBlockSpeed;
             }
 
             float step = col.onGround ? kGroundRunAcceleration : kAirRunAcceleration;
@@ -123,7 +188,8 @@ public:
                 input.lastDash--;
             }
 
-            if (dash && input.lastDash == 0) {
+            // cant dash if blocking
+            if (dash && input.lastDash == 0 && !blocking) {
                 float dir = 0.f;
                 // dash outward if on a wall
                 if (col.onLeftWall && !col.onGround) {
