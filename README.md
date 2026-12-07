@@ -3,6 +3,26 @@
 Background spritesheet obtained at: https://anokolisa.itch.io/action
 Playable characters obtained at: https://craftpix.net/freebies/free-3-character-sprite-sheets-pixel-art/
 
+# Game Controls
+
+Menu: 
+| Screen | Key | Action |
+|---|---|---|
+| Menu | Enter | Start a match |
+| Menu | Esc | Quit |
+| Match | Esc | Pause |
+| Pause | Esc | Resume |
+
+Gameplay:
+| Action | Player 1 | Player 2 |
+|---|---|---|
+| Move left / right | A / D | Left / Right arrows |
+| Jump (press again in the air to double jump) | W | Up arrow |
+| Fall faster | S | Down arrow |
+| Attack | B | / |
+| Block (hold, on the ground) | V | . |
+| Dash (shared by both players) | C | haven't picked |
+
 ## AI Usage.
     Prompt #1: Take the spritesheet in Assets_City.png and remake sky.map where the background 
     is a blue sky and buildings. Also replace the current platform the player stands
