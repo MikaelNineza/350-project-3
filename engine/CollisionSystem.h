@@ -26,13 +26,13 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto &em = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        auto &em = scene->GetEntityManager();
 			GetEntities(em);
 
 			// collisions with static objects
 			for (auto id : mDynamics) {
-				ResolveStatics(engine, id);
+				ResolveStatics(engine, scene, id);
 			}
 
 			// collisions with dynamic objects
@@ -98,8 +98,8 @@ private:
     //     }
     // }
 
-    void ResolveStatics(tEngineView* engine, EntityID id) {
-        auto &em = engine->GetEntityManager();
+    void ResolveStatics(tEngineView* engine, SceneView<Components...>* scene, EntityID id) {
+        auto &em = scene->GetEntityManager();
         auto &loc = em.template GetComponent<LocationComponent>(id);
         auto &mov = em.template GetComponent<MovementComponent>(id);
         auto &col = em.template GetComponent<CollisionComponent>(id);

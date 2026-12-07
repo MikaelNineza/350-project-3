@@ -23,8 +23,8 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto &em = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        auto &em = scene->GetEntityManager();
 
         std::vector<EntityID> fighters;
         std::vector<bool> isPlayer2;
@@ -60,8 +60,8 @@ public:
             }
         }
 
-        TestHit(engine, fighters[0], fighters[1], *sc, isPlayer2[0]);
-        TestHit(engine, fighters[1], fighters[0], *sc, isPlayer2[1]);
+        TestHit(scene, fighters[0], fighters[1], *sc, isPlayer2[0]);
+        TestHit(scene, fighters[1], fighters[0], *sc, isPlayer2[1]);
 
         for (size_t i = 0; i < fighters.size(); ++i) {
             auto &cc = em.template GetComponent<CombatComponent>(fighters[i]);
@@ -98,8 +98,8 @@ private:
                a.topLeft.y < b.topLeft.y + b.height && b.topLeft.y < a.topLeft.y + a.height;
     }
 
-    void TestHit(EngineView<Components...> *engine, EntityID attacker, EntityID defender, ScoreComponent &score, bool isPlayer2) {
-        auto &em = engine->GetEntityManager();
+    void TestHit(SceneView<Components...> *scene, EntityID attacker, EntityID defender, ScoreComponent &score, bool isPlayer2) {
+        auto &em = scene->GetEntityManager();
         auto &ca = em.template GetComponent<CombatComponent>(attacker);
         auto &cd = em.template GetComponent<CombatComponent>(defender);
 

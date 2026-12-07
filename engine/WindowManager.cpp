@@ -5,6 +5,8 @@ namespace ECSEngine {
 WindowManager::WindowManager(unsigned int width, unsigned int height, const std::string& title)
     : mWindow(std::make_shared<sf::RenderWindow>(sf::VideoMode({width, height}), title)), mViewCenterWorld(static_cast<float>(width) / 2.f, static_cast<float>(height) / 2.f), mWorldUnitsPerPixel(1.f) {}
 
+WindowManager::WindowManager(std::shared_ptr<sf::RenderWindow> window) : mWindow(std::move(window)), mViewCenterWorld(static_cast<float>(mWindow->getSize().x) / 2.f, static_cast<float>(mWindow->getSize().y) / 2.f), mWorldUnitsPerPixel(1.f) {}
+
 std::shared_ptr<sf::RenderWindow> WindowManager::GetWindow() const { return mWindow; }
 
 Rect WindowManager::GetWindowBounds() const {
