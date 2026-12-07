@@ -23,11 +23,11 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto &em = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        auto &em = scene->GetEntityManager();
         auto &sm = engine->GetSpriteManager();
-        auto window = engine->GetWindowManager().GetWindow();
-        auto &shaderManager = engine->GetShaderManager();
+        auto window = scene->GetWindowManager().GetWindow();
+        auto &shaderManager = scene->GetShaderManager();
 
         if (sf::Shader *shader = shaderManager.GetShader("lowhp")) {
             float seconds = std::chrono::duration<float>(std::chrono::steady_clock::now() - t1).count();
@@ -53,7 +53,7 @@ public:
             Rect bounds = sComponent.bounds;
             bounds.topLeft = bounds.topLeft + location; // makes bounds world coords
             if (sComponent.worldSpace) {
-                bounds = engine->GetWindowManager().WorldToWindow(bounds);
+                bounds = scene->GetWindowManager().WorldToWindow(bounds);
             }
 
             sf::Vector2f scale{bounds.width / textureRect.size.x, bounds.height / textureRect.size.y};

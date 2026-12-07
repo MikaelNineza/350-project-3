@@ -17,8 +17,8 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto &em = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        auto &em = scene->GetEntityManager();
         std::vector<ParticleQueued> newParticles;
 
         for (const Entity &entity : em) {

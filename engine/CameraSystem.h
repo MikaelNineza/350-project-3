@@ -23,9 +23,9 @@ public:
 
 
 
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto &em = engine->GetEntityManager();
-        auto &wm = engine->GetWindowManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        auto &em = scene->GetEntityManager();
+        auto &wm = scene->GetWindowManager();
         for (const auto &entity : em) {
             EntityID id = entity.GetID();
             if (!em.ValidEntity(id)) {

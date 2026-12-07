@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <vector>
 
 #include "CameraComponent.h"
@@ -12,10 +13,10 @@
 #include "SoundManager.h"
 #include "SpawnComponent.h"
 #include "SpriteComponent.h"
-#include "ShaderManager.h"
 #include "SpriteManager.h"
 #include "SystemManager.h"
 #include "WindowManager.h"
+#include "Scene.h"
 #include <SFML/Graphics.hpp>
 #include <SFML/Window.hpp>
 
@@ -26,9 +27,10 @@ class EngineView {
 public:
     virtual SoundManager& GetSoundManager() = 0;
     virtual SpriteManager& GetSpriteManager() = 0;
-    virtual EntityManager<Components...>& GetEntityManager() = 0;
-    virtual WindowManager& GetWindowManager() = 0;
-    virtual ShaderManager& GetShaderManager () = 0;
+    virtual std::shared_ptr<SceneView<Components...>> GetScene() = 0;
+    virtual std::shared_ptr<SceneView<Components...>> MakeScene() = 0;
+    virtual void AddScene(std::shared_ptr<SceneView<Components...>> scene) = 0;
+    virtual void PopScene() = 0;
 };
 
 template <typename... Components>
@@ -43,24 +45,34 @@ public:
 
     SpriteManager& GetSpriteManager() override { return mSpriteManager; }
 
-    EntityManager<Components...>& GetEntityManager() override { return mEntityManager; }
+    std::shared_ptr<SceneView<Components...>> GetScene() override
+    {
+        return mScenes.back();
+    }
+    std::shared_ptr<SceneView<Components...>> MakeScene() override
+    {
+        auto ptr = new ECSScene<Components...>(mWindowManager);
+        return std::shared_ptr<ECSScene<Components...>>(ptr);
+    }
+    void AddScene(std::shared_ptr<SceneView<Components...>> scene) override
+    {
+        mNewScenes.push_back(scene);
+    }
+    void PopScene() override
+    {
+        mScenes.pop_back();
+    }
 
-    WindowManager& GetWindowManager() override { return mWindowManager; }
-
-    SystemManager<Components...>& GetSystemManager() { return mSystemManager; }
-
-    ShaderManager& GetShaderManager() override {return mShaderManager; }
 
 private:
     bool ProcessEvents();
     void DebugDraw();
 
-    EntityManager<Components...> mEntityManager;
-    SystemManager<Components...> mSystemManager;
+    std::vector<std::shared_ptr<SceneView<Components...>>> mScenes;
+    std::vector<std::shared_ptr<SceneView<Components...>>> mNewScenes;
     SpriteManager mSpriteManager;
     SoundManager mSoundManager;
     WindowManager mWindowManager;
-    ShaderManager mShaderManager;
 
     // For debugging - pause and step the engine
     bool running, step;
@@ -82,9 +94,16 @@ ECSEngine<Components...>::~ECSEngine() {
 template <typename... Components>
 void ECSEngine<Components...>::Run() {
     while (ProcessEvents()) {
-        mWindowManager.GetWindow()->clear(sf::Color::Black);
-        if (!mSystemManager.Run(this)) {
+        mScenes.insert(mScenes.end(), mNewScenes.begin(), mNewScenes.end());
+        mNewScenes.clear();
+        if (mScenes.empty()) {
             break;
+        }
+
+        mWindowManager.GetWindow()->clear(sf::Color::Black);
+        auto scene = mScenes.back();
+        if (scene->DoOneFrame(this) == kSceneDone && !mScenes.empty() && mScenes.back() == scene) {
+            mScenes.pop_back();
         }
 
         mWindowManager.GetWindow()->display();
@@ -110,14 +129,21 @@ bool ECSEngine<Components...>::ProcessEvents() {
 
         auto code = keyDown ? keyDown->scancode : keyUp->scancode;
 
-        for (auto &entity : mEntityManager) {
-            EntityID id = entity.GetID();
-            if (!mEntityManager.ValidEntity(id)) {
-					continue;
-			}
-            if (mEntityManager.template HasComponent<InputComponent>(id)) {
-                auto &input = mEntityManager.template GetComponent<InputComponent>(id);
-                input.keydown[static_cast<std::size_t>(code)] = keyDown != nullptr;
+        for (auto &scene : mScenes) {
+            if (keyDown && scene != mScenes.back()) {
+                continue;
+            }
+
+            auto &em = scene->GetEntityManager();
+            for (auto &entity : em) {
+                EntityID id = entity.GetID();
+                if (!em.ValidEntity(id)) {
+                    continue;
+                }
+                if (em.template HasComponent<InputComponent>(id)) {
+                    auto &input = em.template GetComponent<InputComponent>(id);
+                    input.keydown[static_cast<std::size_t>(code)] = keyDown != nullptr;
+                }
             }
         }
     }

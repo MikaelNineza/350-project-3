@@ -28,6 +28,7 @@
 #include "SpriteComponent.h"
 #include "SpriteManager.h"
 #include "SpriteSystem.h"
+#include "KeySystem.h"
 
 std::string gResourcePath = "../assets/";
 #define COMPONENTS                                                                             \
@@ -38,6 +39,8 @@ std::string gResourcePath = "../assets/";
         ECSEngine::AnimationComponent, ECSEngine::CombatComponent, ECSEngine::EmitterComponent, \
         ECSEngine::ParticleComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
+using EngineView = ECSEngine::EngineView<COMPONENTS>;
+using ScenePtr = std::shared_ptr<ECSEngine::SceneView<COMPONENTS>>;
 
 struct LineInfo {
     ECSEngine::Rect spriteLoc;
@@ -49,8 +52,8 @@ ECSEngine::Point2D player1Spawn;
 ECSEngine::Point2D player2Spawn;
 ECSEngine::SpriteID starSprite;
 
-void LoadMap(Engine& engine, const std::string& path, const std::string& file) {
-    auto &em = engine.GetEntityManager();
+void LoadMap(EngineView& engine, ScenePtr scene, const std::string& path, const std::string& file) {
+    auto &em = scene->GetEntityManager();
     auto &sm = engine.GetSpriteManager();
     std::string fullPath = path + file;
     // https://www.learncpp.com/cpp-tutorial/basic-file-io/
@@ -155,26 +158,30 @@ ECSEngine::AnimationComponent LoadAnimations(ECSEngine::SpriteManager &sm, const
     return animationComponent;
 }
 
-int main(int argc, char* argv[]) {
-    if (argc >= 3 && argv[1] == std::string("-path")) {
-        gResourcePath = argv[2];
-    }
-    std::cout << "Usage: " << argv[0] << " [-path resource_path]\n";
-    std::cout << "Using resource path: " << gResourcePath << "\n";
+// add an entity that has an inputcomponent so the scene can handle inputs
+void AddKeys(ScenePtr scene) {
+    auto &em = scene->GetEntityManager();
+    ECSEngine::EntityID id = em.CreateEntity("keys");
+    em.AddComponent(id, ECSEngine::InputComponent(id));
+}
 
-    // Engine test code
-    Engine engine(1024, 768, "Test Engine");
+ScenePtr PauseScene(EngineView &engine) {
+    ScenePtr scene = engine.MakeScene();
+    AddKeys(scene);
+    auto keys = std::make_unique<ECSEngine::KeySystem<COMPONENTS>>();
+    keys->OnKey(ECSEngine::Key::Escape, [](EngineView*) {
+        return ECSEngine::kExit; // ends pause scene
+    });
+    scene->GetSystemManager().AddSystem(std::move(keys));
+    return scene;
+}
 
-    auto &em = engine.GetEntityManager();
+ScenePtr GameScene(EngineView &engine) {
+    ScenePtr scene = engine.MakeScene();
+    auto &em = scene->GetEntityManager();
     auto &sManager = engine.GetSpriteManager();
-    // Load sounds
-    auto &soundManager = engine.GetSoundManager();
-    sf::Listener::setGlobalVolume(0.f);
-    soundManager.RegisterSound(gResourcePath + "sfx_jump.ogg", "jump");
-    soundManager.RegisterSound(gResourcePath + "footstep_grass_003.ogg", "push wall");
-    soundManager.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "landing sound");
 
-    auto &shaderManager = engine.GetShaderManager();
+    auto &shaderManager = scene->GetShaderManager();
     shaderManager.RegisterShader(gResourcePath + "shaders/hit.frag", "hit");
     shaderManager.RegisterShader(gResourcePath + "shaders/lowhp.frag", "lowhp");
     shaderManager.GetShader("hit")->setUniform("texture", sf::Shader::CurrentTexture);
@@ -187,8 +194,8 @@ int main(int argc, char* argv[]) {
     temp.height = 64;
     starSprite = sManager.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png", temp);
     ECSEngine::SpriteID dotSprite = sManager.RegisterTexture(gResourcePath + "dot.png", ECSEngine::Rect{ECSEngine::Point2D(0.f, 0.f), 8.f, 8.f});
-    LoadMap(engine, gResourcePath, "sky.map");
-    LoadMap(engine, gResourcePath, "world.map");
+    LoadMap(engine, scene, gResourcePath, "sky.map");
+    LoadMap(engine, scene, gResourcePath, "world.map");
 
     // Place player1
     ECSEngine::EntityID playerID = em.CreateEntity("player1");
@@ -261,7 +268,13 @@ int main(int argc, char* argv[]) {
     em.AddComponent(cameraID, ECSEngine::CameraShake{0, ECSEngine::Point2D(0, 0)});
 
     // Add all systems
-    auto& sm = engine.GetSystemManager();
+    auto& sm = scene->GetSystemManager();
+    auto keys = std::make_unique<ECSEngine::KeySystem<COMPONENTS>>();
+    keys->OnKey(ECSEngine::Key::Escape, [](EngineView* e) {
+        e->AddScene(PauseScene(*e));
+        return ECSEngine::kContinue;
+    });
+    sm.AddSystem(std::move(keys));
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystemUpdate<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
@@ -274,7 +287,41 @@ int main(int argc, char* argv[]) {
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
+    return scene;
+}
 
+ScenePtr MenuScene(EngineView& engine) {
+    ScenePtr scene = engine.MakeScene();
+    AddKeys(scene);
+    auto keys = std::make_unique<ECSEngine::KeySystem<COMPONENTS>>();
+    keys->OnKey(ECSEngine::Key::Enter, [](EngineView* e) { // enter: start game
+        e->AddScene(GameScene(*e));
+        return ECSEngine::kContinue;
+    });
+    keys->OnKey(ECSEngine::Key::Escape, [](EngineView* e) { // esc: menuscene is the only scene on the stack and it gets popped, program exists
+        return ECSEngine::kExit;
+    });
+    scene->GetSystemManager().AddSystem(std::move(keys));
+    return scene;
+}
+
+int main(int argc, char* argv[]) {
+    if (argc >= 3 && argv[1] == std::string("-path")) {
+        gResourcePath = argv[2];
+    }
+    std::cout << "Usage: " << argv[0] << " [-path resource_path]\n";
+    std::cout << "Using resource path: " << gResourcePath << "\n";
+
+    // Engine test code
+    Engine engine(1024, 768, "Test Engine");
+
+
+    auto &soundManager = engine.GetSoundManager();
+    soundManager.RegisterSound(gResourcePath + "sfx_jump.ogg", "jump");
+    soundManager.RegisterSound(gResourcePath + "footstep_grass_003.ogg", "push wall");
+    soundManager.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "landing sound");
+
+    engine.AddScene(MenuScene(engine));
     engine.Run();
     return 0;
 }

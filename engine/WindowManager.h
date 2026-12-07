@@ -28,7 +28,8 @@ public:
     /// Opens a window of `width` x `height` pixels with the given title.
     /// The camera starts centred on (width/2, height/2) with scale 1, so at
     /// first world space and window space are the same.
-    WindowManager(unsigned int width, unsigned int height, const std::string& title);
+    WindowManager(unsigned int width, unsigned int height, const std::string& title); // for the engine to create a window
+    WindowManager(std::shared_ptr<sf::RenderWindow> window); // scenes share the engines window
     ~WindowManager() = default;
 
     /// Shared handle to the SFML window.
