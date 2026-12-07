@@ -215,7 +215,7 @@ public:
                     animation.SwitchAnimation(AnimationType::Jump);
                 } else if (block) {
                     animation.SwitchAnimation(AnimationType::Block);
-                } else if (attack) {
+                } else if (attacking) {
                     animation.SwitchAnimation(AnimationType::Attack);
                 } else if (left != right) {
                     animation.SwitchAnimation(AnimationType::Walk);

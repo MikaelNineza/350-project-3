@@ -149,6 +149,8 @@ ECSEngine::AnimationComponent LoadAnimations(ECSEngine::SpriteManager &sm, const
     animationComponent.RegisterAnimations(sm, base + "death.png", AnimationType::Dead, spriteSize, 6, false);
     animationComponent.RegisterAnimations(sm, base + "block.png", AnimationType::Block, spriteSize, 6, false);
 
+    animationComponent.animations[AnimationType::Attack].framesPerSprite = 5;
+
     animationComponent.currentType = AnimationType::Idle;
     return animationComponent;
 }
