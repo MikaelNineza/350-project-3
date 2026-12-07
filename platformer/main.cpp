@@ -6,6 +6,8 @@
 #include "CollisionComponent.h"
 #include "CollisionSystem.h"
 #include "CollisionSystemUpdate.h"
+#include "CombatComponent.h"
+#include "CombatSystem.h"
 #include "ECSEngine.h"
 #include "EntityManager.h"
 #include "GravityComponent.h"
@@ -30,7 +32,8 @@ std::string gResourcePath = "../assets/";
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollowers, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
-        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent, ECSEngine::AnimationComponent
+        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent, \
+        ECSEngine::AnimationComponent, ECSEngine::CombatComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 
 struct LineInfo {
@@ -191,6 +194,7 @@ int main(int argc, char* argv[]) {
     em.AddComponent(playerID, ECSEngine::LocationComponent{player1Spawn});
     em.AddComponent(playerID, ECSEngine::MovementComponent{ECSEngine::Point2D(0.f, 0.f)});
     em.AddComponent(playerID, ECSEngine::RespawnComponent{player1Spawn});
+    em.AddComponent(playerID, ECSEngine::CombatComponent{});
 
     ECSEngine::CollisionComponent collision{};
     collision.staticEntity = 0;
@@ -216,6 +220,7 @@ int main(int argc, char* argv[]) {
     em.AddComponent(playerID2, ECSEngine::LocationComponent{player2Spawn});
     em.AddComponent(playerID2, ECSEngine::MovementComponent{ECSEngine::Point2D(0.f, 0.f)});
     em.AddComponent(playerID2, ECSEngine::RespawnComponent{player2Spawn});
+    em.AddComponent(playerID2, ECSEngine::CombatComponent{});
 
     ECSEngine::CollisionComponent collision2{};
     collision2.staticEntity = 0;
@@ -248,6 +253,7 @@ int main(int argc, char* argv[]) {
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::CombatSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::AnimationSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
