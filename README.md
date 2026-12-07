@@ -32,4 +32,8 @@ Gameplay:
     Prompt #2: When a hit is landed, particles will be created at the point of contact and will fly away from the player who attacked (See TestHit in CombatSystem). I am trying to create the particles in createParticle. How do I randomize the direction?
 
     This gave me the code for ParticleSystem::createParticle() and the creation of the particles in CombatSystem::TestHit.
+
+    Prompt #3: How to generalize the processing of key inputs throughout the execution of the entire game, given an ECS engine that contains multiple self contained scenes (provided with assignment spec).
+
+    Gave two suggestions: a generalized system that scenes can register keys for with an action (a lambda passed in main.cpp) while using the InputComponent to keep track of keys pressed at a given frame, or a separate system for each scene where keys and their associated actions are defined in each system themselves. AI then provided the details for the generalized system route + syntax help (for KeySystem.h)
     
