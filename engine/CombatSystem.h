@@ -11,6 +11,7 @@
 #include "SpriteComponent.h"
 #include "MovementComponent.h"
 #include "CollisionComponent.h"
+#include "ParticleComponent.h"
 
 namespace ECSEngine {
 
@@ -120,6 +121,20 @@ private:
         }
         cd.hurtTimer = kHurtFrames;
         cd.attackTimer = 0;
+
+        // From prompt #2
+        if (em.template HasComponent<EmitterComponent>(attacker)) {
+            auto &emitter = em.template GetComponent<EmitterComponent>(attacker);
+            Rect target = Box(em, defender);
+            ParticleQueued sparks;
+            sparks.textureID = emitter.sprite;
+            sparks.startPoint = Point2D(facingLeft ? target.topLeft.x + target.width : target.topLeft.x,
+                                        target.topLeft.y + target.height / 3.f);
+            sparks.direction = dir;
+            sparks.count = cd.blocking ? 6 : 14;
+            sparks.color = cd.blocking ? sf::Color(150, 200, 255) : sf::Color(255, 200, 80);
+            emitter.queue.push_back(sparks);
+        }
     }
 };
 }

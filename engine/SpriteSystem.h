@@ -41,7 +41,7 @@ public:
             SpriteComponent sComponent = em.template GetComponent<SpriteComponent>(id);
             Point2D location = em.template GetComponent<LocationComponent>(id).loc;
             sf::Sprite &sprite = sm.GetSprite(sComponent.textureID);
-            sf::IntRect textureRect = sprite.getTextureRect();
+            sf::IntRect textureRect = sprite.getTextureRect(); 
             Rect bounds = sComponent.bounds;
             bounds.topLeft = bounds.topLeft + location; // makes bounds world coords
             if (sComponent.worldSpace) {
@@ -58,6 +58,8 @@ public:
                 sprite.setPosition({bounds.topLeft.x, bounds.topLeft.y});
                 sprite.setScale(scale);
             }
+
+            sprite.setColor(sComponent.color);
             window->draw(sprite);
         }
 

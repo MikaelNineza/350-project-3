@@ -51,6 +51,7 @@ set(ECS_SYSTEM_FILES
     InputSystem.h
     AnimationSystem.h
     CombatSystem.h
+    ParticleSystem.h
 )
 
 set(ECS_MANAGER_FILES
