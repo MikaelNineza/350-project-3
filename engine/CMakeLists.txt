@@ -50,6 +50,8 @@ set(ECS_SYSTEM_FILES
     GravitySystem.h
     InputSystem.h
     AnimationSystem.h
+    CombatSystem.h
+    ParticleSystem.h
 )
 
 set(ECS_MANAGER_FILES
@@ -58,6 +60,7 @@ set(ECS_MANAGER_FILES
     SpriteManager.h SpriteManager.cpp
     SystemManager.h
     WindowManager.h WindowManager.cpp
+    ShaderManager.h ShaderManager.cpp
 )
 
 add_library(ECS STATIC

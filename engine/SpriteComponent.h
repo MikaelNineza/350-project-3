@@ -5,6 +5,7 @@
 
 #include "MathUtil.h"
 #include "SpriteManager.h"
+#include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/Texture.hpp>
 
@@ -19,6 +20,8 @@ public:
     bool worldSpace;  // If false, this sprite is drawn in screen space instead of world space
     float layer = 1.f;
     bool mirror = false;
+    sf::Color color = sf::Color::White;
+    std::string shader;
 private:
 };
 

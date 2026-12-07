@@ -67,7 +67,8 @@ public:
             bool down = isPlayer1 ? input.keydown[Key::S] : input.keydown[Key::Down];
             bool jump = isPlayer1 ? input.keydown[Key::W] && !input.lastKeydown[Key::W] : 
                 input.keydown[Key::Up] && !input.lastKeydown[Key::Up];
-            bool dash = input.keydown[Key::C] && !input.lastKeydown[Key::C];
+            bool dash = isPlayer1 ? input.keydown[Key::C] && !input.lastKeydown[Key::C] :
+                input.keydown[Key::Comma] && !input.lastKeydown[Key::Comma];
             bool block = isPlayer1 ? input.keydown[Key::V] : input.keydown[Key::Period];
             bool attack = isPlayer1 ? input.keydown[Key::B] && !input.lastKeydown[Key::B] :
                                     input.keydown[Key::Slash] && !input.lastKeydown[Key::Slash];
@@ -87,7 +88,9 @@ public:
                 }
                 if (em.template HasComponent<AnimationComponent>(id)) {
                     auto &animation = em.template GetComponent<AnimationComponent>(id);
-                    animation.SwitchAnimation(dead ? AnimationType::Dead : AnimationType::Attacked);
+                    if (dead) {
+                        animation.SwitchAnimation(AnimationType::Dead);
+                    }
                 }
                 input.lastKeydown = input.keydown;
                 continue;
@@ -214,7 +217,7 @@ public:
                     animation.SwitchAnimation(AnimationType::Jump);
                 } else if (block) {
                     animation.SwitchAnimation(AnimationType::Block);
-                } else if (attack) {
+                } else if (attacking) {
                     animation.SwitchAnimation(AnimationType::Attack);
                 } else if (left != right) {
                     animation.SwitchAnimation(AnimationType::Walk);

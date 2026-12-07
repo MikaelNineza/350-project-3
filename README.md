@@ -8,3 +8,8 @@ Playable characters obtained at: https://craftpix.net/freebies/free-3-character-
     is a blue sky and buildings. Also replace the current platform the player stands
     on in world.map with one of the platforms in Assets_City.png
     This updated the map files so that it fit more in the game we were going to make.
+
+    Prompt #2: When a hit is landed, particles will be created at the point of contact and will fly away from the player who attacked (See TestHit in CombatSystem). I am trying to create the particles in createParticle. How do I randomize the direction?
+
+    This gave me the code for ParticleSystem::createParticle() and the creation of the particles in CombatSystem::TestHit.
+    

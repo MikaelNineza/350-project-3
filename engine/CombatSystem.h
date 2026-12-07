@@ -11,6 +11,7 @@
 #include "SpriteComponent.h"
 #include "MovementComponent.h"
 #include "CollisionComponent.h"
+#include "ParticleComponent.h"
 
 namespace ECSEngine {
 
@@ -26,6 +27,7 @@ public:
         auto &em = engine->GetEntityManager();
 
         std::vector<EntityID> fighters;
+        std::vector<bool> isPlayer2;
         ScoreComponent* sc = nullptr;
         for (const auto &entity : em) {
             EntityID id = entity.GetID();
@@ -35,6 +37,7 @@ public:
 
             if (em.template HasComponent<CombatComponent>(id)) {
                 fighters.push_back(id);
+                isPlayer2.push_back(entity.GetType() == "player2");
             }
             if (em.template HasComponent<ScoreComponent>(id)) {
                 sc = &em.template GetComponent<ScoreComponent>(id);
@@ -57,8 +60,22 @@ public:
             }
         }
 
-        TestHit(engine, fighters[0], fighters[1], *sc);
-        TestHit(engine, fighters[1], fighters[0], *sc);
+        TestHit(engine, fighters[0], fighters[1], *sc, isPlayer2[0]);
+        TestHit(engine, fighters[1], fighters[0], *sc, isPlayer2[1]);
+
+        for (size_t i = 0; i < fighters.size(); ++i) {
+            auto &cc = em.template GetComponent<CombatComponent>(fighters[i]);
+            auto &sprite = em.template GetComponent<SpriteComponent>(fighters[i]);
+            float health = isPlayer2[i] ? sc->player2Health : sc->player1Health;
+            int hurtDiff = kHurtFrames - cc.hurtTimer;
+            if ((hurtDiff / 5) % 2 == 0 && cc.hurtTimer > 0) {
+                sprite.shader = "hit";
+            } else if (health <= 1.f  && health > 0.f) {
+                sprite.shader = "lowhp";
+            } else {
+                sprite.shader = "";
+            }
+        }
         return kContinue;
     }
 private:
@@ -81,7 +98,7 @@ private:
                a.topLeft.y < b.topLeft.y + b.height && b.topLeft.y < a.topLeft.y + a.height;
     }
 
-    void TestHit(EngineView<Components...> *engine, EntityID attacker, EntityID defender, ScoreComponent &score) {
+    void TestHit(EngineView<Components...> *engine, EntityID attacker, EntityID defender, ScoreComponent &score, bool isPlayer2) {
         auto &em = engine->GetEntityManager();
         auto &ca = em.template GetComponent<CombatComponent>(attacker);
         auto &cd = em.template GetComponent<CombatComponent>(defender);
@@ -100,7 +117,7 @@ private:
         hitbox.width = kAttackRange;
         hitbox.topLeft.x = facingLeft ? box.topLeft.x - kAttackRange : box.topLeft.x + box.width;
 
-        float &defenderHealth = em.GetType(attacker) == "player2" ? score.player1Health : score.player2Health;
+        float &defenderHealth = isPlayer2 ? score.player1Health : score.player2Health;
         if (cd.hurtTimer > 0 || defenderHealth <= 0.f || !Overlaps(hitbox, Box(em, defender))) {
             return;
         }
@@ -118,6 +135,20 @@ private:
         }
         cd.hurtTimer = kHurtFrames;
         cd.attackTimer = 0;
+
+        // From prompt #2
+        if (em.template HasComponent<EmitterComponent>(attacker)) {
+            auto &emitter = em.template GetComponent<EmitterComponent>(attacker);
+            Rect target = Box(em, defender);
+            ParticleQueued sparks;
+            sparks.textureID = emitter.sprite;
+            sparks.startPoint = Point2D(facingLeft ? target.topLeft.x + target.width : target.topLeft.x,
+                                        target.topLeft.y + target.height / 3.f);
+            sparks.direction = dir;
+            sparks.count = cd.blocking ? 6 : 14;
+            sparks.color = cd.blocking ? sf::Color(150, 200, 255) : sf::Color(255, 200, 80);
+            emitter.queue.push_back(sparks);
+        }
     }
 };
 }
