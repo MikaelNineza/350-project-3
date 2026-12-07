@@ -1,11 +1,13 @@
 #pragma once
 
 #include <bitset>
+#include <chrono>
 #include <unordered_map>
 
 #include "CameraComponent.h"
 #include "EntityManager.h"
 #include "MathUtil.h"
+#include "ShaderManager.h"
 #include "SpriteManager.h"
 #include "SystemManager.h"
 #include <SFML/Graphics/Sprite.hpp>
@@ -25,6 +27,12 @@ public:
         auto &em = engine->GetEntityManager();
         auto &sm = engine->GetSpriteManager();
         auto window = engine->GetWindowManager().GetWindow();
+        auto &shaderManager = engine->GetShaderManager();
+
+        if (sf::Shader *shader = shaderManager.GetShader("lowhp")) {
+            float seconds = std::chrono::duration<float>(std::chrono::steady_clock::now() - t1).count();
+            shader->setUniform("t", seconds);
+        }
 
         for (const auto &entity : em) {
             EntityID id = entity.GetID();
@@ -60,11 +68,14 @@ public:
             }
 
             sprite.setColor(sComponent.color);
-            window->draw(sprite);
+            window->draw(sprite, sf::RenderStates(shaderManager.GetShader(sComponent.shader)));
         }
 
         return kContinue;
     }
+
+private:
+    std::chrono::time_point<std::chrono::steady_clock> t1 = std::chrono::steady_clock::now();
 };
 
 }  // namespace ECSEngine

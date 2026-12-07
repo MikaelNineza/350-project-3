@@ -145,7 +145,7 @@ ECSEngine::AnimationComponent LoadAnimations(ECSEngine::SpriteManager &sm, const
     animationComponent.RegisterAnimations(sm, base + "run.png", AnimationType::Walk, spriteSize, 6, true);
     animationComponent.RegisterAnimations(sm, base + "jump.png", AnimationType::Jump, spriteSize, 6, false);
     animationComponent.RegisterAnimations(sm, base + "attack.png", AnimationType::Attack, spriteSize, 6, false);
-    animationComponent.RegisterAnimations(sm, base + "hurt.png", AnimationType::Attacked, spriteSize, 3, false);
+    //animationComponent.RegisterAnimations(sm, base + "hurt.png", AnimationType::Attacked, spriteSize, 3, false);
     animationComponent.RegisterAnimations(sm, base + "death.png", AnimationType::Dead, spriteSize, 6, false);
     animationComponent.RegisterAnimations(sm, base + "block.png", AnimationType::Block, spriteSize, 6, false);
 
@@ -173,6 +173,12 @@ int main(int argc, char* argv[]) {
     soundManager.RegisterSound(gResourcePath + "sfx_jump.ogg", "jump");
     soundManager.RegisterSound(gResourcePath + "footstep_grass_003.ogg", "push wall");
     soundManager.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "landing sound");
+
+    auto &shaderManager = engine.GetShaderManager();
+    shaderManager.RegisterShader(gResourcePath + "shaders/hit.frag", "hit");
+    shaderManager.RegisterShader(gResourcePath + "shaders/lowhp.frag", "lowhp");
+    shaderManager.GetShader("hit")->setUniform("texture", sf::Shader::CurrentTexture);
+    shaderManager.GetShader("lowhp")->setUniform("texture", sf::Shader::CurrentTexture);
 
     // Load maps
     ECSEngine::Rect temp;

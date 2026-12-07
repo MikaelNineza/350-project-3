@@ -21,6 +21,7 @@ public:
     float layer = 1.f;
     bool mirror = false;
     sf::Color color = sf::Color::White;
+    std::string shader;
 private:
 };
 

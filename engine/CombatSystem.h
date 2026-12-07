@@ -62,6 +62,20 @@ public:
 
         TestHit(engine, fighters[0], fighters[1], *sc, isPlayer2[0]);
         TestHit(engine, fighters[1], fighters[0], *sc, isPlayer2[1]);
+
+        for (size_t i = 0; i < fighters.size(); ++i) {
+            auto &cc = em.template GetComponent<CombatComponent>(fighters[i]);
+            auto &sprite = em.template GetComponent<SpriteComponent>(fighters[i]);
+            float health = isPlayer2[i] ? sc->player2Health : sc->player1Health;
+            int hurtDiff = kHurtFrames - cc.hurtTimer;
+            if ((hurtDiff / 5) % 2 == 0 && cc.hurtTimer > 0) {
+                sprite.shader = "hit";
+            } else if (health <= 1.f  && health > 0.f) {
+                sprite.shader = "lowhp";
+            } else {
+                sprite.shader = "";
+            }
+        }
         return kContinue;
     }
 private:

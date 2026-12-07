@@ -88,7 +88,9 @@ public:
                 }
                 if (em.template HasComponent<AnimationComponent>(id)) {
                     auto &animation = em.template GetComponent<AnimationComponent>(id);
-                    animation.SwitchAnimation(dead ? AnimationType::Dead : AnimationType::Attacked);
+                    if (dead) {
+                        animation.SwitchAnimation(AnimationType::Dead);
+                    }
                 }
                 input.lastKeydown = input.keydown;
                 continue;
