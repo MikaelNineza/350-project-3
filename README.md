@@ -40,4 +40,8 @@ Gameplay:
     Prompt #4: Given a vector of SpriteDraw elements, how can I sort them based on sComp.layer where the elements with a higher layer value should go first
 
     This gave me the lambda for stable_sort in SpriteSystem.h.
+
+    Prompt #5: make a copy of sky.map in assets but replace every B with . in that copy and call that file buildings.map
+
+    This was used so that I can separate the sky and the buildings to give them different parallax.
     

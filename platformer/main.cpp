@@ -187,7 +187,7 @@ ScenePtr GameScene(EngineView &engine) {
     shaderManager.RegisterShader(gResourcePath + "shaders/lowhp.frag", "lowhp");
     shaderManager.GetShader("hit")->setUniform("texture", sf::Shader::CurrentTexture);
     shaderManager.GetShader("lowhp")->setUniform("texture", sf::Shader::CurrentTexture);
-
+    
     // Load maps
     ECSEngine::Rect temp;
     temp.topLeft = {10 * 64, 5 * 64};
@@ -195,7 +195,8 @@ ScenePtr GameScene(EngineView &engine) {
     temp.height = 64;
     starSprite = sManager.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png", temp);
     ECSEngine::SpriteID dotSprite = sManager.RegisterTexture(gResourcePath + "dot.png", ECSEngine::Rect{ECSEngine::Point2D(0.f, 0.f), 8.f, 8.f});
-    LoadMap(engine, scene, gResourcePath, "sky.map", 2.f);
+    LoadMap(engine, scene, gResourcePath, "sky.map", 3.f);
+    LoadMap(engine, scene, gResourcePath, "buildings.map", 2.f);
     LoadMap(engine, scene, gResourcePath, "world.map", 1.f);
 
     // Place player1
