@@ -146,6 +146,12 @@ public:
 
             float step = col.onGround ? kGroundRunAcceleration : kAirRunAcceleration;
 
+            // move into the opposite direction right away instead of easing from the current one
+            // (addresses bug where if both players run into each other then run away from each other theyre momentarily stuck)
+            if (col.onGround && target * mov.velocity.x < 0.f) {
+                mov.velocity.x = 0.f;
+            }
+
             // movement in either direction is bounded by max run velo in that direction
             // adjust x velocity moving right
             if (mov.velocity.x < target) {

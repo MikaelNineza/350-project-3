@@ -255,10 +255,8 @@ private:
 
         AABB p1Prev = RectToAABB(em.template GetComponent<CollisionComponent>(p1).previousCollisionBox).Widen(kPushPadding);
         AABB p2Prev = RectToAABB(em.template GetComponent<CollisionComponent>(p2).previousCollisionBox).Widen(kPushPadding);
-        if (!Overlaps(p1Prev, p2Prev)) {
-            float p1Vel = em.template GetComponent<MovementComponent>(p1).velocity.x;
-            float p2Vel = em.template GetComponent<MovementComponent>(p2).velocity.x;
-            Shake(em, p1Vel - p2Vel, 0.f);
+        if (std::max(p1Prev.left, p2Prev.left) - std::min(p1Prev.right, p2Prev.right) > 1.f) {
+            Shake(em, kBumpShakeSpeed, 0.f);
         }
 
         float overlap = std::min(p1Box.right, p2Box.right) - std::max(p1Box.left, p2Box.left);
@@ -371,6 +369,7 @@ private:
     static constexpr float shakeFloat = 0.25f;
     static constexpr int shakeDuration = 6;
     static constexpr float kPushPadding = 6.f;
+    static constexpr float kBumpShakeSpeed = 2000.f;
     std::string mName = "CollisionSystem";
     std::vector<EntityID> mStatics;
     std::vector<EntityID> mDynamics;
