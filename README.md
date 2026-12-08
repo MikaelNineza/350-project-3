@@ -2,6 +2,7 @@
 
 Background spritesheet obtained at: https://anokolisa.itch.io/action
 Playable characters obtained at: https://craftpix.net/freebies/free-3-character-sprite-sheets-pixel-art/
+sounds from: https://hiimspaceyyy.itch.io/cozy-retro-sfx?download
 
 # Game Controls
 
