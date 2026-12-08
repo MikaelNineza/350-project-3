@@ -101,4 +101,37 @@ sf::Sprite& SpriteManager::GetSprite(SpriteID id) {
     return mSprites[id];
 }
 
+void SpriteManager::CreateSprite(SpriteID id, Rect& windowBounds, sf::Color color, bool mirror) {
+    Point2D topLeft = windowBounds.topLeft;
+    Point2D bottomRight = {topLeft.x + windowBounds.width, topLeft.y + windowBounds.height};
+    // since we know know location and size, no need for transform
+    sf::FloatRect textureBounds(GetSprite(id).getTextureRect());
+    float top = textureBounds.position.y;
+    float bottom = textureBounds.position.y + textureBounds.size.y;
+    float left;
+    float right;
+    if (mirror) {
+        left = textureBounds.position.x + textureBounds.size.x;
+        right = textureBounds.position.x;
+    } else {
+        left = textureBounds.position.x;
+        right = textureBounds.position.x + textureBounds.size.x;
+    }
+
+    mVertices.append({{topLeft.x, topLeft.y}, color, {left, top}});
+    mVertices.append({{topLeft.x, bottomRight.y}, color, {left, bottom}});
+    mVertices.append({{bottomRight.x, topLeft.y}, color, {right, top}});
+    mVertices.append({{bottomRight.x, topLeft.y}, color, {right, top}});
+    mVertices.append({{topLeft.x, bottomRight.y}, color, {left, bottom}});
+    mVertices.append({{bottomRight.x, bottomRight.y}, color, {right, bottom}});
+}
+
+void SpriteManager::draw(sf::RenderTarget& target, sf::Shader *shader) {
+    sf::RenderStates states;
+    states.texture = &mTexture;
+    states.shader = shader;
+    target.draw(mVertices, states);
+    mVertices.clear();
+}
+
 }  // namespace ECSEngine
