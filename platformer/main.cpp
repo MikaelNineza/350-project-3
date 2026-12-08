@@ -319,10 +319,11 @@ int main(int argc, char* argv[]) {
 
 
     auto &soundManager = engine.GetSoundManager();
-    sf::Listener::setGlobalVolume(0.f);
+    sf::Listener::setGlobalVolume(25.f);
     soundManager.RegisterSound(gResourcePath + "sfx_jump.ogg", "jump");
-    soundManager.RegisterSound(gResourcePath + "footstep_grass_003.ogg", "push wall");
-    soundManager.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "landing sound");
+    soundManager.RegisterSound(gResourcePath + "shield.wav", "attack");
+    soundManager.RegisterSound(gResourcePath + "land-2.wav", "landing sound");
+    soundManager.RegisterSound(gResourcePath + "dash.wav", "dash");
 
     engine.AddScene(MenuScene(engine));
     engine.Run();

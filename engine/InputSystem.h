@@ -111,6 +111,7 @@ public:
             if (attacking) {
                 right = false;
                 left = false;
+                engine->GetSoundManager().GetSound("attack").play();
             }
 
             // players can block and move other direction without flipping sprite
@@ -163,7 +164,6 @@ public:
                 } else if (onWall && falling) {
                     mov.velocity.y = -kWallJumpVelocityY;
                     mov.velocity.x = col.onLeftWall ? kWallJumpVelocityX : -kWallJumpVelocityX;
-                    engine->GetSoundManager().GetSound("push wall").play();
                 }
                 
             }
@@ -209,6 +209,8 @@ public:
                     mov.velocity.x = dir * kDashVelocity;
                 }
                 input.lastDash = kDashInterval;
+
+                engine->GetSoundManager().GetSound("dash").play();
             }
 
             if (em.template HasComponent<AnimationComponent>(id)) {
