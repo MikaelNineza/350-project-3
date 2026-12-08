@@ -52,7 +52,7 @@ ECSEngine::Point2D player1Spawn;
 ECSEngine::Point2D player2Spawn;
 ECSEngine::SpriteID starSprite;
 
-void LoadMap(EngineView& engine, ScenePtr scene, const std::string& path, const std::string& file) {
+void LoadMap(EngineView& engine, ScenePtr scene, const std::string& path, const std::string& file, float layer) {
     auto &em = scene->GetEntityManager();
     auto &sm = engine.GetSpriteManager();
     std::string fullPath = path + file;
@@ -120,6 +120,7 @@ void LoadMap(EngineView& engine, ScenePtr scene, const std::string& path, const 
             spriteComp.textureID = info.spriteID;
             spriteComp.bounds = ECSEngine::Rect{ECSEngine::Point2D(0, 0), tile.x, tile.y};
             spriteComp.worldSpace = true;
+            spriteComp.layer = layer;
             em.AddComponent(entity, spriteComp);
 
             if (type == 2) {
@@ -194,8 +195,8 @@ ScenePtr GameScene(EngineView &engine) {
     temp.height = 64;
     starSprite = sManager.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png", temp);
     ECSEngine::SpriteID dotSprite = sManager.RegisterTexture(gResourcePath + "dot.png", ECSEngine::Rect{ECSEngine::Point2D(0.f, 0.f), 8.f, 8.f});
-    LoadMap(engine, scene, gResourcePath, "sky.map");
-    LoadMap(engine, scene, gResourcePath, "world.map");
+    LoadMap(engine, scene, gResourcePath, "sky.map", 2.f);
+    LoadMap(engine, scene, gResourcePath, "world.map", 1.f);
 
     // Place player1
     ECSEngine::EntityID playerID = em.CreateEntity("player1");
@@ -317,6 +318,7 @@ int main(int argc, char* argv[]) {
 
 
     auto &soundManager = engine.GetSoundManager();
+    sf::Listener::setGlobalVolume(0.f);
     soundManager.RegisterSound(gResourcePath + "sfx_jump.ogg", "jump");
     soundManager.RegisterSound(gResourcePath + "footstep_grass_003.ogg", "push wall");
     soundManager.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "landing sound");

@@ -40,13 +40,13 @@ Point2D WindowManager::WindowToWorld(const Point2D& pt) const {
                (pt * mWorldUnitsPerPixel);
 }
 
-Rect WindowManager::WorldToWindow(const Rect& rect) const {
-    return Rect{WorldToWindow(rect.topLeft), WorldToWindow(rect.width), WorldToWindow(rect.height)};
+Rect WindowManager::WorldToWindow(const Rect& rect, float parallax) const {
+    return Rect{WorldToWindow(rect.topLeft, parallax), WorldToWindow(rect.width, parallax), WorldToWindow(rect.height, parallax)};
 }
 
-Point2D WindowManager::WorldToWindow(const Point2D& pt) const {
-    return (pt - (mViewCenterWorld - ((GetWindowSize() * 0.5f) * mWorldUnitsPerPixel))) /
-               mWorldUnitsPerPixel;
+Point2D WindowManager::WorldToWindow(const Point2D& pt, float parallax) const {
+    return (pt - (mViewCenterWorld - ((GetWindowSize() * 0.5f) * (mWorldUnitsPerPixel * parallax)))) /
+               (mWorldUnitsPerPixel * parallax);
 }
 
 void WindowManager::SetCamera(const Point2D& worldPt, const Point2D& screenPt) {
@@ -78,8 +78,8 @@ float WindowManager::WindowToWorld(float x) const {
     return x * mWorldUnitsPerPixel;
 }
 
-float WindowManager::WorldToWindow(float x) const {
-    return x / mWorldUnitsPerPixel;
+float WindowManager::WorldToWindow(float x, float parallax) const {
+    return x / (mWorldUnitsPerPixel * parallax);
 }
 
 Point2D WindowManager::GetWindowSize() const {

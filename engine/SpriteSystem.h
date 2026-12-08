@@ -66,7 +66,7 @@ public:
             Rect bounds = sprite.bounds;
             bounds.topLeft = bounds.topLeft + sDraws[i].loc;
             if (sprite.worldSpace) {
-                bounds = scene->GetWindowManager().WorldToWindow(bounds);
+                bounds = scene->GetWindowManager().WorldToWindow(bounds, sprite.layer);
             }
 
             sm.CreateSprite(sprite.textureID, bounds, sprite.color, sprite.mirror);
