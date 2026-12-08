@@ -83,6 +83,6 @@ float WindowManager::WorldToWindow(float x, float parallax) const {
 }
 
 Point2D WindowManager::GetWindowSize() const {
-    return Point2D(static_cast<float>(mWindow->getSize().x), static_cast<float>(mWindow->getSize().y));
+    return Point2D(static_cast<float>(mWindow->getView().getSize().x), static_cast<float>(mWindow->getView().getSize().y));
 }
 }  // namespace ECSEngine

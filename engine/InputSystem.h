@@ -15,12 +15,13 @@
 
 namespace ECSEngine {
 
+const float kSpriteOffset = 24.f;
 const float kMaxRunVelocity = 900;
 const float kDashVelocity = 1500;
 const float kJumpVelocity = 500;
 const float kGroundRunAcceleration = 60;
 const float kAirRunAcceleration = 30;
-const float kDashInterval = 25;
+const float kDashInterval = 70;
 const float kWallJumpVelocityY = 400;
 const float kWallJumpVelocityX = 200;
 const float kDownHeldFallAcceleration = 50;
@@ -80,7 +81,7 @@ public:
             }
 
             bool dead = score != nullptr && (isPlayer1 ? score->player1Health : score->player2Health) <= 0.f;
-            bool stunned = dead || (combat != nullptr && combat->hurtTimer > 0);
+            bool stunned = dead || (combat != nullptr && combat->hurtTimer > kHurtFrames - kStunFrames);
 
             // players that got attacked cant move; check if dead, continue
             if (stunned) {
@@ -99,19 +100,21 @@ public:
 
             if (combat != nullptr) {
                 combat->blocking = block && col.onGround && combat->attackTimer == 0;; // can only block if on ground (and not currently attacking)
-                // attack gets initiated if player not on cooldown, player is on ground, and player isnt blocking
-                if (attack && combat->attackTimer == 0 && col.onGround && !combat->blocking) {
+                // attack gets initiated if player not currently attacking or on cooldown, player is on ground, and player isnt blocking
+                if (attack && combat->attackTimer == 0 && combat->attackCooldown == 0 && col.onGround && !combat->blocking) {
                     combat->attackTimer = kAttackFrames;
                     combat->attackLanded = false;
+                    combat->attackCooldown = kAttackFrames + kAttackCooldown;
                 }
             }
 
             bool attacking = combat && combat->attackTimer > 0;
             bool blocking = combat && combat->blocking;
-            // attacking players dont move
+            // attacking players dont move (can attack mid dash)
             if (attacking) {
                 right = false;
                 left = false;
+                jump = false;
                 engine->GetSoundManager().GetSound("attack").play();
             }
 
@@ -123,6 +126,8 @@ public:
                 } else if (left && !right) {
                     sprite.mirror = true;
                 }
+
+                sprite.bounds.topLeft.x = sprite.mirror ? -kSpriteOffset : kSpriteOffset;
             }
 
             // adjust speed in left/right direction
@@ -140,6 +145,12 @@ public:
             }
 
             float step = col.onGround ? kGroundRunAcceleration : kAirRunAcceleration;
+
+            // move into the opposite direction right away instead of easing from the current one
+            // (addresses bug where if both players run into each other then run away from each other theyre momentarily stuck)
+            if (col.onGround && target * mov.velocity.x < 0.f) {
+                mov.velocity.x = 0.f;
+            }
 
             // movement in either direction is bounded by max run velo in that direction
             // adjust x velocity moving right
