@@ -29,15 +29,18 @@
 #include "SpriteManager.h"
 #include "SpriteSystem.h"
 #include "KeySystem.h"
+#include "TextComponent.h"
+#include "TextSystem.h"
 
 std::string gResourcePath = "../assets/";
+std::string kFont = "fonts/HonkReg.ttf"; // https://fonts.google.com/specimen/Honk/license?preview.script=Latn
 #define COMPONENTS                                                                             \
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollowers, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
         ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent, \
         ECSEngine::AnimationComponent, ECSEngine::CombatComponent, ECSEngine::EmitterComponent, \
-        ECSEngine::ParticleComponent
+        ECSEngine::ParticleComponent, ECSEngine::TextComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using EngineView = ECSEngine::EngineView<COMPONENTS>;
 using ScenePtr = std::shared_ptr<ECSEngine::SceneView<COMPONENTS>>;
@@ -166,14 +169,23 @@ void AddKeys(ScenePtr scene) {
     em.AddComponent(id, ECSEngine::InputComponent(id));
 }
 
+void AddText(ScenePtr scene, const std::string &text, unsigned int size, float y) {
+    auto &em = scene->GetEntityManager();
+    ECSEngine::EntityID id = em.CreateEntity("text");
+    em.AddComponent(id, ECSEngine::TextComponent{text, size, ECSEngine::Point2D(512.f, y)});
+}
+
 ScenePtr PauseScene(EngineView &engine) {
     ScenePtr scene = engine.MakeScene();
     AddKeys(scene);
+    AddText(scene, "PAUSED", 72, 280.f);
+    AddText(scene, "Esc - Resume", 36, 420.f);
     auto keys = std::make_unique<ECSEngine::KeySystem<COMPONENTS>>();
     keys->OnKey(ECSEngine::Key::Escape, [](EngineView*) {
         return ECSEngine::kExit; // ends pause scene
     });
     scene->GetSystemManager().AddSystem(std::move(keys));
+    scene->GetSystemManager().AddSystem(std::make_unique<ECSEngine::TextSystem<COMPONENTS>>(gResourcePath + kFont));
     return scene;
 }
 
@@ -295,6 +307,12 @@ ScenePtr GameScene(EngineView &engine) {
 ScenePtr MenuScene(EngineView& engine) {
     ScenePtr scene = engine.MakeScene();
     AddKeys(scene);
+    AddText(scene, "STREET FIGHTER", 72, 140.f);
+    AddText(scene, "Enter - start", 36, 320.f);
+    AddText(scene, "Esc - quit", 36, 370.f);
+    AddText(scene, "Player 1:  A/D move   W jump   B attack   V block", 22, 520.f);
+    AddText(scene, "Player 2:  Arrows move   Up jump   / attack   . block", 22, 560.f);
+    AddText(scene, "Esc during a match - pause", 22, 600.f);
     auto keys = std::make_unique<ECSEngine::KeySystem<COMPONENTS>>();
     keys->OnKey(ECSEngine::Key::Enter, [](EngineView* e) { // enter: start game
         e->AddScene(GameScene(*e));
@@ -304,6 +322,7 @@ ScenePtr MenuScene(EngineView& engine) {
         return ECSEngine::kExit;
     });
     scene->GetSystemManager().AddSystem(std::move(keys));
+    scene->GetSystemManager().AddSystem(std::make_unique<ECSEngine::TextSystem<COMPONENTS>>(gResourcePath + kFont));
     return scene;
 }
 

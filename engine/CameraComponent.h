@@ -20,6 +20,7 @@ struct CameraComponent {
     Rect softExclusion;  // [screen coordinates] Area where the camera is allowed to go (but will
                          // scroll out)
     float speed;
+    float zoomOverride = 0.f; // when > 0; camera uses this zoom instead of fitting all of entityIDs
 };
 
 struct CameraFollowers {
