@@ -25,11 +25,16 @@ public:
                 xCoord = i*kSquareSide + kMargin;
             }
 
-            Rect healthBox = wm.WindowToWorld(Rect{Point2D(xCoord, kMargin), kSquareSide, kSquareSide});
-            if (i < health) {
-                wm.DebugDrawRect(healthBox, 0, 255, 0);
+            float percentFill = std::clamp(health - i, 0.f, 1.f);
+
+            if (percentFill > 0.f) {
+                float width = kSquareSide * percentFill;
+                float fillSide = isPlayer1 ? xCoord : xCoord + (kSquareSide - width);
+                Rect box = wm.WindowToWorld(Rect{Point2D(fillSide, kMargin), width, kSquareSide});
+                wm.DebugDrawRect(box, 0, 255, 0);
             }
 
+            Rect healthBox = wm.WindowToWorld(Rect{Point2D(xCoord, kMargin), kSquareSide, kSquareSide});
             wm.DebugFrameRect(healthBox, 255, 255, 255);
         }
     }
