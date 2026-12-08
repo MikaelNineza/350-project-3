@@ -2,6 +2,14 @@
 
 namespace ECSEngine {
 
+/// Applies gravity.
+///
+/// Entities: GravityComponent + MovementComponent.
+/// Each frame: unless disabledTimer > 0 (which it decrements), adds
+/// acceleration / 60 to the velocity. Players (with an InputComponent) fall
+/// 1.5x faster while moving down. Fall speed is capped at 600, or 60 while
+/// touching a wall.
+/// Order: after InputSystem, before MovementSystem.
 template <typename... Components>
 class GravitySystem : public System<Components...> {
 public:

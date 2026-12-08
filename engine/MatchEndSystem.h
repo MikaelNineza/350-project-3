@@ -11,6 +11,15 @@
 #include "TextComponent.h"
 
 namespace ECSEngine {
+/// Ends a match when a player's health reaches 0.
+///
+/// Entities: reads the scene's ScoreComponent. The winner is the entity named
+/// "player1" or "player2". It must still have an InputComponent (which is
+/// removed, freezing it), a MovementComponent and an AnimationComponent.
+/// When someone wins: creates a "Player N wins!" TextComponent entity (drawn
+/// by TextSystem), waits 300 frames (5 s), then returns kExit so the engine
+/// pops the scene.
+/// Order: after CombatSystem.
 template <typename... Components>
 class MatchEndSystem : public System<Components...> {
 public:

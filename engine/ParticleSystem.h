@@ -9,6 +9,20 @@
 namespace ECSEngine {
 
 
+/// Spawns, fades and removes particles.
+///
+/// Entities: EmitterComponent (its queue is emptied every frame), and the
+/// particle entities this system creates (ParticleComponent + Location +
+/// Movement + Sprite).
+/// Each frame: counts every particle's currTime down, fades its alpha, and
+/// REMOVES the entity when it reaches 0. Then it creates the requested
+/// particles, after the loop (so no iterator is invalidated). They are
+/// world-space sprites, and their direction is randomised within the request's
+/// cone.
+/// Ownership: the particle entities belong to the scene's EntityManager.
+/// This system removes them, so never keep their EntityIDs.
+/// Order: after the systems that fill emitter queues (CombatSystem). The
+/// particles move under MovementSystem from the next frame.
 template <typename... Components>
 class ParticleSystem : public System<Components...> {
 public:

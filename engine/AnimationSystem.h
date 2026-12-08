@@ -8,6 +8,15 @@
 
 namespace ECSEngine {
 
+/// Plays animations.
+///
+/// Entities: AnimationComponent + SpriteComponent.
+/// Each frame: advances the current Animation by one frame, moves to the next
+/// sprite every `framesPerSprite` frames (wrapping if `loop`, otherwise holding
+/// the last one), and writes the sprite's SpriteID into
+/// SpriteComponent::textureID.
+/// Order: after InputSystem (which picks the animation), before SpriteSystem.
+/// Resources: none (SpriteIDs only).
 template <typename... Components>
 class AnimationSystem : public System<Components...> {
 public:

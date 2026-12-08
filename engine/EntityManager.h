@@ -20,8 +20,11 @@ namespace ECSEngine {
 /// values. Client code holds only EntityIDs (non-owning handles, see Entity.h)
 /// and short-lived references returned by GetComponent().
 ///
-/// In an ECSEngine, the engine owns the single EntityManager and it lives as
-/// long as the engine does. Get it from EngineView::GetEntityManager().
+/// In an ECSEngine, EACH SCENE owns one EntityManager, and it lives as long as
+/// that scene does. Get it from SceneView::GetEntityManager(). Entities and
+/// EntityIDs belong to one scene: an EntityID from one scene is meaningless in
+/// another scene's manager. When the scene is destroyed, every EntityID and
+/// component reference from its manager becomes invalid.
 ///
 /// REFERENCE VALIDITY RULES (summary, details on each method):
 ///
@@ -33,6 +36,13 @@ namespace ECSEngine {
 ///  | ComponentStorage<T>&              | never (lives as long as the manager)     |
 ///  | EntityID                          | RemoveEntity(id) (and the id may later   |
 ///  |                                   | be reused by CreateEntity)               |
+///  | anything above                    | destruction of the owning scene          |
+///
+/// Stored EntityIDs (e.g. in CameraFollowers) are not reference counted. If
+/// the entity is removed, ValidEntity() returns false, but once CreateEntity()
+/// reuses the id, ValidEntity() returns true again for an UNRELATED entity.
+/// If you store ids, make sure the entity outlives every stored copy, or
+/// remove those copies when you remove the entity.
 ///
 /// In practice: get component references fresh inside each system Run() and
 /// never store them across frames. If a system needs to create entities while
@@ -187,6 +197,7 @@ public:
     }
 
     /// Low-level access to every component of type T (see ComponentStorage).
+    /// Most code should use GetComponent() instead.
     ///
     /// The returned reference to the storage object is valid for the whole
     /// lifetime of the manager. However, references and iterators INTO its

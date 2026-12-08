@@ -2,6 +2,7 @@
 
 namespace ECSEngine {
 
+/// Placeholder. Does nothing and always returns kContinue.
 template <typename... Components>
 class CollisionLateSystem : public System<Components...> {
 public:

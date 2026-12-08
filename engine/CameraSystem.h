@@ -13,6 +13,17 @@
 
 namespace ECSEngine {
 
+/// Points the scene's camera at the entities it follows.
+///
+/// Entities: CameraComponent + CameraFollowers (optional CameraShake). Each
+/// follower needs Location + Sprite; invalid or incomplete followers are
+/// skipped.
+/// Each frame: aims at the average centre of the followers' sprites, eases
+/// CameraComponent::position toward it by `speed`, zooms between 1 and 2
+/// world units per pixel to fit them all, applies any shake, and writes the
+/// result into the scene's WindowManager (SetWorldScale/SetWorldCenter).
+/// Order: after movement and collision, before SpriteSystem.
+/// Resources: modifies this scene's camera only.
 template <typename... Components>
 class CameraSystem : public System<Components...> {
 public:

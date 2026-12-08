@@ -16,6 +16,24 @@
 
 namespace ECSEngine {
 
+/// Draws every sprite.
+///
+/// Entities: SpriteComponent + LocationComponent.
+/// Each frame: copies each sprite, sorts them by layer (largest = farthest =
+/// first), and converts world-space sprites to window space with the scene
+/// camera (using the layer as the parallax factor). It then batches them into
+/// the engine's SpriteManager, issuing one draw call per run of consecutive
+/// sprites that use the same shader.
+/// Resources used each frame:
+///  - EngineView::GetSpriteManager(): the shared atlas. SpriteIDs must come
+///    from it.
+///  - SceneView::GetShaderManager(): SpriteComponent::shader is looked up by
+///    name. An unknown or empty name draws with no shader. If a "lowhp"
+///    shader exists, its float uniform "t" is set to the seconds since this
+///    system was created.
+///  - the scene's window (borrowed for the frame, never stored).
+/// Order: after CameraSystem and AnimationSystem. Anything that should
+/// appear on top of the sprites (ScoreSystem, TextSystem) must come after it.
 template <typename... Components>
 class SpriteSystem : public System<Components...> {
 public:

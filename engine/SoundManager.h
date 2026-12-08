@@ -29,6 +29,11 @@ namespace ECSEngine {
 ///  - Each sf::Sound holds a non-owning pointer to its buffer. Sounds are
 ///    destroyed before buffers (member order below). Do not reorder the
 ///    members.
+///  - Sounds are engine-wide: every scene sees the same names, and popping a
+///    scene frees nothing.
+///
+/// Names the built-in systems expect (GetSound() throws if one is missing):
+///   "jump", "attack", "dash" (InputSystem) and "landing sound" (CollisionSystem).
 class SoundManager {
 public:
     SoundManager() = default;

@@ -15,6 +15,21 @@
 
 namespace ECSEngine {
 
+/// Two-player melee combat.
+///
+/// Entities: EXACTLY two with a CombatComponent (otherwise it does nothing),
+/// told apart by name: the one created as "player2" is player 2, the other is
+/// player 1. Each needs Location, Movement, Collision and Sprite components. It
+/// also needs one entity with a ScoreComponent.
+/// Each frame: counts down attack/hurt timers (slowing hurt fighters). During
+/// frames kAttackHitStart..kAttackHitEnd of an attack, it checks a 60-unit
+/// hitbox in front of the attacker (SpriteComponent::mirror = facing left). A
+/// hit costs 1 health (0.5 if blocking), knocks the defender back and stuns
+/// it, and queues spark particles if the attacker has an EmitterComponent.
+/// Also sets SpriteComponent::shader to "hit" (flashing while stunned),
+/// "lowhp" (health in (0, 1]) or "".
+/// Resources: those shader names should be registered in the scene's
+/// ShaderManager; if not, the sprites simply draw without a shader.
 template <typename... Components>
 class CombatSystem : public System<Components...> {
 public:
