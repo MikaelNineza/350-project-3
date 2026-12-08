@@ -18,7 +18,7 @@ public:
         static std::string name("MatchEndSystem");
         return name;
     }
-    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+    tSystemReturn Run([[maybe_unused]] EngineView<Components...>* engine, SceneView<Components...>* scene) override {
         if (mTimer > 0) {
             mTimer--;
             return mTimer == 0 ? kExit : kContinue;

@@ -321,7 +321,7 @@ ScenePtr MenuScene(EngineView& engine) {
         e->AddScene(GameScene(*e));
         return ECSEngine::kContinue;
     });
-    keys->OnKey(ECSEngine::Key::Escape, [](EngineView* e) { // esc: menuscene is the only scene on the stack and it gets popped, program exists
+    keys->OnKey(ECSEngine::Key::Escape, [](EngineView*) { // esc: menuscene is the only scene on the stack and it gets popped, program exists
         return ECSEngine::kExit;
     });
     scene->GetSystemManager().AddSystem(std::move(keys));
