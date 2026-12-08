@@ -118,6 +118,7 @@ public:
                     combat->attackTimer = kAttackFrames;
                     combat->attackLanded = false;
                     combat->attackCooldown = kAttackFrames + kAttackCooldown;
+                    engine->GetSoundManager().GetSound("attack").play();
                 }
             }
 
@@ -128,7 +129,6 @@ public:
                 right = false;
                 left = false;
                 jump = false;
-                engine->GetSoundManager().GetSound("attack").play();
             }
 
             // players can block and move other direction without flipping sprite

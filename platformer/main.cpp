@@ -345,7 +345,7 @@ int main(int argc, char* argv[]) {
     auto &soundManager = engine.GetSoundManager();
     sf::Listener::setGlobalVolume(25.f);
     soundManager.RegisterSound(gResourcePath + "sfx_jump.ogg", "jump");
-    soundManager.RegisterSound(gResourcePath + "shield.wav", "attack");
+    soundManager.RegisterSound(gResourcePath + "door.wav", "attack");
     soundManager.RegisterSound(gResourcePath + "land-2.wav", "landing sound");
     soundManager.RegisterSound(gResourcePath + "dash.wav", "dash");
 
