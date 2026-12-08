@@ -21,8 +21,6 @@ public:
         return name;
     }
 
-
-
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
         auto &em = scene->GetEntityManager();
         auto &wm = scene->GetWindowManager();
@@ -81,6 +79,9 @@ public:
             const float constVal = 200;
             float width =  wm.GetWindowSize().x;
             float targetZoom = std::clamp((maxDistance + constVal) / width, minZoom, maxZoom);
+            if (camera.zoomOverride > 0.f) {
+                targetZoom = camera.zoomOverride;
+            }
             camera.worldUnitsPerPixel = targetZoom;
 
             camera.position = camera.position + (center - camera.position) * camera.speed;
