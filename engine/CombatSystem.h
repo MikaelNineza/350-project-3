@@ -23,7 +23,7 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+    tSystemReturn Run([[maybe_unused]] EngineView<Components...>* engine, SceneView<Components...>* scene) override {
         auto &em = scene->GetEntityManager();
 
         std::vector<EntityID> fighters;
