@@ -53,6 +53,9 @@ public:
             if (combat.attackTimer > 0) {
                 combat.attackTimer--;
             }
+            if (combat.attackCooldown > 0) {
+                combat.attackCooldown--;
+            }
             // if player got attacked, they cant move for a bit
             if (combat.hurtTimer > 0) {
                 combat.hurtTimer--;
@@ -81,7 +84,7 @@ public:
 private:
     static constexpr float kHurtFriction = 0.9f; // dampen velocity if attacked
 
-    static constexpr float kAttackRange = 60.f;
+    static constexpr float kAttackRange = 30.f;
     static constexpr float kKnockback = 400.f;
     static constexpr float kBlockingKnockback = kKnockback / 2.f;
     static constexpr float kHitDamage = 1.f;
@@ -113,9 +116,10 @@ private:
 
         Rect box = Box(em, attacker);
 
+        // defender takes damage if it overlaps with the half that the attacker is facing + a swing range
         Rect hitbox = box;
-        hitbox.width = kAttackRange;
-        hitbox.topLeft.x = facingLeft ? box.topLeft.x - kAttackRange : box.topLeft.x + box.width;
+        hitbox.width = hitbox.width / 2.f + kAttackRange;
+        hitbox.topLeft.x = facingLeft ? box.topLeft.x - kAttackRange : box.topLeft.x + box.width / 2.f;
 
         float &defenderHealth = isPlayer2 ? score.player1Health : score.player2Health;
         if (cd.hurtTimer > 0 || defenderHealth <= 0.f || !Overlaps(hitbox, Box(em, defender))) {
@@ -133,8 +137,8 @@ private:
             defMovement.velocity.x = dir * kKnockback;
             defenderHealth = std::max(defenderHealth - kHitDamage, 0.f);
         }
-        cd.hurtTimer = kHurtFrames;
-        cd.attackTimer = 0;
+        cd.hurtTimer = kHurtFrames; // invulnerability cooldown
+        cd.attackTimer = 0; // cancel any attack of the player that got hit
 
         // From prompt #2
         if (em.template HasComponent<EmitterComponent>(attacker)) {
