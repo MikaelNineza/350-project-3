@@ -8,6 +8,11 @@ namespace ECSEngine {
 const float kSquareSide = 60.f;
 const float kMargin = 25.f;
 
+/// Draws both players' health bars from the scene's ScoreComponent: player 1
+/// top-left, player 2 top-right, one 60 px square per point of maxHealth.
+///
+/// Draws with WindowManager::DebugDrawRect/DebugFrameRect in window space, so
+/// it must run AFTER SpriteSystem to appear on top.
 template <typename... Components>
 class ScoreSystem : public System<Components...> {
 public:

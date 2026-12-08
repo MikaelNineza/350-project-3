@@ -2,6 +2,11 @@
 
 namespace ECSEngine {
 
+/// Moves entities by their velocity.
+///
+/// Entities: MovementComponent + LocationComponent.
+/// Each frame: loc += velocity / 60 (fixed 60 FPS time step).
+/// Order: after Input and Gravity, before CollisionSystem.
 template <typename... Components>
 class MovementSystem : public System<Components...> {
 public:

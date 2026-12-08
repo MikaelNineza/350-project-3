@@ -29,6 +29,19 @@ const float kBlockSpeed = 0.2f;
 const int kJumpTime = 15;
 const int kDashFrames = 10;
 
+/// Player controls for the platform fighter: run, jump/double jump, fast fall,
+/// dash, attack and block.
+///
+/// Entities: InputComponent + MovementComponent + CollisionComponent +
+/// GravityComponent (asserts if any is missing). Optional: SpriteComponent
+/// (facing), AnimationComponent, CombatComponent. Keys depend on the entity
+/// name: "player1" uses W/A/S/D, C dash, V block, B attack. Any other name uses
+/// the arrows, Comma dash, Period block, Slash attack. Reads the scene's
+/// ScoreComponent, if any; dead players cannot act.
+/// Order: after CollisionSystemUpdate, before GravitySystem (it relies on the
+/// contact flags from last frame's CollisionSystem).
+/// Resources: plays sounds "jump", "dash" and "attack" from the SoundManager.
+/// They must be registered (GetSound() throws otherwise).
 template <typename... Components>
 class InputSystem : public System<Components...> {
 public:
@@ -105,6 +118,7 @@ public:
                     combat->attackTimer = kAttackFrames;
                     combat->attackLanded = false;
                     combat->attackCooldown = kAttackFrames + kAttackCooldown;
+                    engine->GetSoundManager().GetSound("attack").play();
                 }
             }
 
@@ -115,7 +129,6 @@ public:
                 right = false;
                 left = false;
                 jump = false;
-                engine->GetSoundManager().GetSound("attack").play();
             }
 
             // players can block and move other direction without flipping sprite

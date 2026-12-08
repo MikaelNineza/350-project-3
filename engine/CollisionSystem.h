@@ -19,6 +19,25 @@
 
 namespace ECSEngine {
 
+/// Resolves collisions between moving entities and the static level.
+///
+/// Entities:
+///  - static: CollisionComponent{staticEntity = 1} + LocationComponent.
+///  - dynamic: CollisionComponent{staticEntity = 0} + MovementComponent +
+///    LocationComponent. Dynamic entities do not collide with each other.
+/// Each frame, for each dynamic entity: moves its box vertically then
+/// horizontally from previousCollisionBox to its current position. It stops at
+/// any static box it would enter, corrects LocationComponent::loc, and sets
+/// the on* contact flags. Players (entities with an InputComponent) stop
+/// dead; other entities bounce with 10% damping. A player touching a
+/// `doesDamage` tile is moved to its RespawnComponent::loc.
+/// Order: after MovementSystem; CollisionSystemUpdate must run earlier in the
+/// same frame.
+/// Requirements / resources:
+///  - The SoundManager must have a sound named "landing sound" (played when a
+///    player lands). GetSound() throws if it is missing.
+///  - The scene must contain an entity with a CameraShake if any player can
+///    hit something (asserts otherwise).
 template <typename... Components>
 class CollisionSystem : public System<Components...> {
 public:

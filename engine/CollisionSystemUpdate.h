@@ -8,6 +8,13 @@
 #include "ECSEngine.h"
 
 namespace ECSEngine {
+    /// Records where each dynamic collision box starts the frame.
+    ///
+    /// Entities: non-static CollisionComponent + LocationComponent.
+    /// Each frame: sets previousCollisionBox = collisionBox + loc (absolute
+    /// world space). CollisionSystem uses it to tell which side a hit came from.
+    /// Order: BEFORE anything that moves entities this frame (Input, Gravity,
+    /// Movement), and before CollisionSystem.
     template <typename... Components>
     class CollisionSystemUpdate : public System<Components...> {
     public:

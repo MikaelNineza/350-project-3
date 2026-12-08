@@ -1,0 +1,256 @@
+CMPUT 350 - HW 3: PLATFORM FIGHTER ON A CUSTOM ECS ENGINE
+==========================================================
+
+A two-player local platform fighter built on our own Entity-Component-System
+engine (engine/) using SFML 3.1. The game itself is in platformer/main.cpp.
+
+Team members
+  - Mikael Nineza
+  - Aaron Kim
+
+
+1. BUILDING AND RUNNING
+-----------------------
+  cmake --preset debug
+  cmake --build build
+  cd build && ./platformer/platformer [-path resource_path]
+
+Assets are loaded from "../assets/" by default, i.e. relative to the build
+directory. Use -path to point the game somewhere else.
+
+
+2. GAME CONTROLS
+----------------
+Menus:
+  Screen | Key   | Action
+  -------+-------+---------------
+  Menu   | Enter | Start a match
+  Menu   | Esc   | Quit
+  Match  | Esc   | Pause
+  Pause  | Esc   | Resume
+
+Gameplay:
+  Action                                      | Player 1 | Player 2
+  --------------------------------------------+----------+--------------
+  Move left / right                           | A / D    | Left / Right
+  Jump (press again in the air: double jump)  | W        | Up
+  Fall faster                                 | S        | Down
+  Attack                                      | B        | /
+  Block (hold, on the ground)                 | V        | .
+  Dash                                        | C        | ,
+
+A hit takes 1 health (0.5 if the defender is blocking), knocks the defender
+back and stuns them briefly. Touching a damaging tile respawns the player.
+When a player reaches 0 health, the winner is shown for 5 seconds and the game
+returns to the menu.
+
+
+3. IMPLEMENTATION NOTES
+-----------------------
+3.1 Architecture
+
+The engine is templated on one closed list of component types
+(ECSEngine<Components...>). Every engine, scene and system type must use the
+same list. main.cpp defines it once in the COMPONENTS macro. Using a type
+that is not in the list is a compile-time error (see Pack.h).
+
+  - Entities are plain ids (EntityID).
+  - Components are plain structs stored by value, one vector per type, in an
+    EntityManager.
+  - Systems derive from System<...> and have Run(engine, scene) called once
+    per frame.
+
+Ownership:
+
+  ECSEngine                          (one, lives in main())
+   +- WindowManager -> sf::RenderWindow (shared_ptr)
+   +- SpriteManager                  engine-wide texture atlas
+   +- SoundManager                   engine-wide named sounds
+   +- scene stack (shared_ptr<SceneView>), only the top scene runs
+        +- EntityManager             per scene: entities + components
+        +- SystemManager             per scene: owns its systems (unique_ptr)
+        +- ShaderManager             per scene: named fragment shaders
+        +- WindowManager             per scene: its own camera, shared window
+
+3.2 Scenes
+
+The game has three scenes: menu, match and pause.
+
+  - AddScene() is deferred: the new scene is pushed at the start of the next
+    frame.
+  - A system returning kExit ends the current scene at the end of the frame.
+    This is how the pause scene resumes the match, how MatchEndSystem returns
+    to the menu, and how Esc on the menu quits.
+  - Scenes below the top one are frozen but keep their state.
+  - Key presses go only to the top scene. Key releases go to every scene, so
+    keys never get "stuck" in a paused scene.
+
+3.3 Resource managers and lifetime rules
+
+Each public header in engine/ has /// comments with the full details. In
+summary:
+
+  Data you get                      | Valid until
+  ----------------------------------+------------------------------------------
+  SpriteID (RegisterTexture)        | engine destroyed. Sprites are never
+                                    | unregistered; IDs work in every scene.
+  sf::Sprite& (GetSprite)           | the NEXT RegisterTexture() call (the
+                                    | vector may reallocate). Do not store it.
+  sf::Sound& (GetSound)             | engine destroyed. One shared player per
+                                    | name: play() restarts it.
+  sf::Shader* (GetShader)           | the owning scene is destroyed. nullptr
+                                    | means "no shader".
+  EntityID (CreateEntity)           | RemoveEntity() or the scene is destroyed.
+                                    | Ids are REUSED afterwards.
+  T& (GetComponent<T>)              | next AddComponent<T> on ANY entity, or
+                                    | removal of that component or entity.
+                                    | Re-fetch it every frame.
+  entity iterator / Entity&         | next CreateEntity(). Create entities
+                                    | after a loop, not during it.
+  shared_ptr<RenderWindow>          | the window is closed by ~ECSEngine.
+                                    | Take a fresh copy each frame.
+
+  - SpriteManager: registers every image into one 2048x2048 atlas, with 2 px
+    of clamped padding. Registering the same (file, rectangle) again returns
+    the existing id without reading the disk. Sprites are batched: one draw
+    call per run of consecutive sprites with the same shader.
+  - SoundManager: decodes whole files into memory. The first registration of
+    a name wins. GetSound() throws std::invalid_argument for unknown names.
+  - ShaderManager: one per scene, fragment shaders only. The first
+    registration of a name wins. SpriteComponent::shader refers to a shader
+    by name.
+  - WindowManager: one per scene, so each scene has its own camera
+    (centre + zoom). It converts between world and window coordinates. A
+    parallax factor (SpriteComponent::layer) draws background layers smaller
+    and scrolls them slower.
+
+Components only ever refer to resources by handle (SpriteID, shader name,
+EntityID), never by pointer, so they are safe to copy.
+
+3.4 System order in the match scene
+
+KeySystem, CollisionSystemUpdate, InputSystem, GravitySystem, MovementSystem,
+CollisionSystem, CombatSystem, MatchEndSystem, ParticleSystem, CameraSystem,
+AnimationSystem, SpriteSystem, ScoreSystem, SpawnSystem, TextSystem.
+
+3.5 Features
+
+  - Movement: running with acceleration, fixed-height jump, double jump, fast
+    fall, dash, wall slide.
+  - Combat: attack with an active hit window, blocking, knockback, stun with
+    invulnerability, health bars that can show half a point.
+  - Camera: follows both players like Super Smash Bros, zooms out as they
+    separate, and shakes on landing or hitting a wall.
+  - Rendering: texture atlas with sprite batching, three parallax layers
+    (sky, buildings, world), sprite mirroring, sprite-strip animations.
+  - Shaders: "hit" (flash while stunned) and "lowhp" (pulse at 1 health or
+    less).
+  - Particles: sparks that fly away from the attacker on a hit and fade out.
+  - Sound effects for jumping, dashing, attacking and landing.
+  - Menu and pause scenes with text, and a winner screen.
+
+
+4. WORK BY EACH TEAM MEMBER
+---------------------------
+Mikael Nineza
+  - Ported the engine and game from Project 2
+  - Player movement
+  - Map files and loading, backgrounds and
+    platforms.
+  - Second player with separate controls.
+  - Player sprites, AnimationComponent/AnimationSystem, attack and block
+    animations, mirroring sprites when facing left.
+  - SpriteManager texture atlas updates and sprite batching.
+  - ShaderManager
+  - ParticleSystem.
+  - Parallax: three layers, with buildings separated from the sky.
+
+Aaron
+  - CombatComponent / CombatSystem: attacking, hit detection, damage,
+    knockback, and attack input in InputSystem.
+  - Scene system: Scene.h (SceneView/ECSScene), the scene stack in
+    ECSEngine, adapting all systems to take a scene, and KeySystem for
+    per-scene key actions.
+  - Menu and pause scenes: TextComponent / TextSystem and the font.
+  - MatchEndSystem (winner text, return to the menu).
+  - Gameplay fixes for blocking and dashing.
+  - README controls table and AI usage notes.
+
+
+5. AI USAGE
+-----------
+Prompt #1: Take the spritesheet in Assets_City.png and remake sky.map where
+  the background is a blue sky and buildings. Also replace the current
+  platform the player stands on in world.map with one of the platforms in
+  Assets_City.png.
+  -> Updated the map files to fit the game we were making.
+
+Prompt #2: When a hit is landed, particles will be created at the point of
+  contact and will fly away from the player who attacked (See TestHit in
+  CombatSystem). I am trying to create the particles in createParticle. How do
+  I randomize the direction?
+  -> Gave the code for ParticleSystem::createParticle() and the creation of
+     the particles in CombatSystem::TestHit (marked "From prompt #2").
+
+Prompt #3: How to generalize the processing of key inputs throughout the
+  execution of the entire game, given an ECS engine that contains multiple
+  self-contained scenes (provided with assignment spec).
+  -> Suggested two designs:
+       (a) a general system that scenes register keys with, each paired with
+           an action (a lambda passed in main.cpp), using InputComponent to
+           track the keys pressed in a frame;
+       (b) a separate system per scene, with the keys and their actions
+           defined inside each system.
+     The AI then gave the details for option (a) and syntax help
+     (KeySystem.h: the Action function-pointer typedef, OnKey, the KeyAction
+     struct).
+
+Prompt #4: Given a vector of SpriteDraw elements, how can I sort them based on
+  sComp.layer where the elements with a higher layer value should go first.
+  -> Gave the lambda for std::stable_sort in SpriteSystem.h (marked
+     "From Prompt #4").
+
+Prompt #5: Make a copy of sky.map in assets but replace every B with . in
+  that copy and call that file buildings.map.
+  -> Used to separate the sky and the buildings so that they could have
+     different parallax.
+
+Prompt #6 (Claude Code): Write documentation for the engine API, especially
+  the resource managers, their terms of use, and the scope and validity of
+  returned data.
+  -> Wrote the /// documentation comments in the engine/*.h headers and the
+     implementation notes in section 3 of this file. It changed comments
+     only, no code.
+
+Other AI assistance (prompt not recorded):
+  - Bounce physics for non-player objects hitting static tiles, in
+    CollisionSystem::ResolveStatics: the velocity is reversed and damped.
+    Marked "(ai assisted)" in the code; it was used for the stars from
+    Project 2.
+
+
+6. OTHER RESOURCES
+------------------
+Assets:
+  - Background spritesheet (Assets_City.png):
+    https://anokolisa.itch.io/action
+  - Playable characters (player1/, player2/):
+    https://craftpix.net/freebies/free-3-character-sprite-sheets-pixel-art/
+  - Sound effects: https://hiimspaceyyy.itch.io/cozy-retro-sfx?download
+  - Font "Honk" (fonts/HonkReg.ttf):
+    https://fonts.google.com/specimen/Honk/license?preview.script=Latn
+  - spritesheet-*-default.png came with the course's Project 2 starter.
+
+Code references:
+  - Folding over a parameter pack to remove every component in
+    EntityManager::RemoveEntity: https://stackoverflow.com/a/25683817
+  - Camera that keeps several players on screen (CameraSystem):
+    https://www.reddit.com/r/gamemaker/comments/3s97gd/help_how_do_you_create_a_camera_system_like_super/
+  - Copying an emitter queue into a vector (ParticleSystem):
+    https://www.geeksforgeeks.org/cpp/ways-copy-vector-c/
+  - Reading map files with ifstream (LoadMap in main.cpp):
+    https://www.learncpp.com/cpp-tutorial/basic-file-io/
+  - Clamp-to-edge texture padding in the atlas (SpriteManager::padImage):
+    https://learnopengl.com/Getting-started/Textures
+  - The engine skeleton (ECS, managers, Pack.h, Keyboard.h) started from the
+    course-provided Project 2 code.

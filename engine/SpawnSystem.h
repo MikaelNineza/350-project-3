@@ -4,6 +4,13 @@
 
 namespace ECSEngine {
 
+/// Runs SpawnComponent timers on entities that also have Location and Sprite
+/// components: decrements timeToNextSpawn, and when it reaches 0 decrements
+/// totalSpawns and restarts the timer.
+///
+/// NOTE: it does not create entities yet. To add spawning, record the spawns
+/// during the loop and create the entities after it (CreateEntity invalidates
+/// the iteration).
 template <typename... Components>
 class SpawnSystem : public System<Components...> {
 public:

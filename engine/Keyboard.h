@@ -1,5 +1,9 @@
 namespace ECSEngine {
 
+/// Key codes for InputComponent::keydown and KeySystem::OnKey().
+/// They name PHYSICAL key positions (scancodes) and match
+/// sf::Keyboard::Scancode, so they do not depend on the keyboard layout: Key::W
+/// is the key where W is on a US QWERTY keyboard.
 namespace Key {
 const unsigned int A = 0;
 const unsigned int B = 1;

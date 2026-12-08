@@ -3,6 +3,16 @@
 
 #include <type_traits>
 
+// Compile-time helpers for type lists (parameter packs). EntityManager uses
+// Pack<Components...>::index<T> to find a component's storage. Games rarely
+// need these directly. Everything here is evaluated at compile time; nothing
+// exists at run time.
+//
+//   Pack<A, B, C>::size        == 3
+//   Pack<A, B, C>::index<B>    == 1   (-1 if not in the list)
+//   Pack<A, B, C>::type<2>     is C
+//   Pack<A, B, C>::contains<D> == false
+
 namespace ECSEngine {
 
 // (a) packSize

@@ -8,6 +8,13 @@ namespace ECSEngine {
 
 #include <cstdio>
 
+/// Small value types for 2D geometry. All are plain values: copy them freely.
+/// Which coordinate space a value is in (world or window) is given by the API
+/// that takes or returns it. In both spaces +y points DOWN.
+
+/// A 2D point or vector. Operators are component-wise; `*` and `/` with a
+/// float scale both components. Dividing by a Point2D asserts that neither
+/// component is 0.
 struct Point2D {
     float x, y;
     Point2D(float x = 0, float y = 0) : x(x), y(y) {}
@@ -49,6 +56,7 @@ struct Point2D {
     return Point2D(a.x - b.x, a.y - b.y);
 }
 
+/// A line segment from p1 to p2.
 struct Line {
     Point2D p1, p2;
 
@@ -61,6 +69,7 @@ struct Line {
     return os;
 }
 
+/// A circle.
 struct Circle {
     Point2D center;
     float radius;
@@ -69,8 +78,10 @@ struct Circle {
     Circle(float x, float y, float r) : center(x, y), radius(r) {}
 };
 
+/// An axis-aligned rectangle. Width and height should be >= 0.
+/// Aggregate: initialise with Rect{Point2D(x, y), w, h}.
 struct Rect {
-    Point2D topLeft;
+    Point2D topLeft;      ///< Smallest x and y (top-left, since +y is down).
     float width, height;
 };
 

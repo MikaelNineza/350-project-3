@@ -7,22 +7,43 @@
 
 namespace ECSEngine {
 
-// system that runs an action when a particular key is pressed (like event subscription for keys)
-// actions for a particular key are registered using OnKey(ECSEngine::Key::Key, [](EngineView* e){ the action(s) }
-// when Run() is called on KeySystem, all pressed keys with registered action(s) are ran with a.action(engine)
-// key actions are registered in platformer/main.cpp
-// design/methodology (typedef function ptr, OnKey, KeyAction struct) was taken from AI (Claude)
+/// Runs a callback when a key is PRESSED (like subscribing to a key event).
+/// This is how scenes handle menu keys, pausing and quitting.
+///
+///   auto keys = std::make_unique<KeySystem<COMPONENTS>>();
+///   keys->OnKey(Key::Escape, [](EngineView<COMPONENTS>* e) {
+///       e->AddScene(MakePauseScene(*e));
+///       return kContinue;
+///   });
+///   scene->GetSystemManager().AddSystem(std::move(keys));
+///
+/// A key counts as "down" if it is set in the InputComponent of ANY entity in
+/// the scene. So the scene needs at least one entity with an InputComponent
+/// (a bare one is enough), or no action ever fires. Each action fires once per
+/// press (on the frame the key goes down), not while the key is held.
+/// Actions run in the order they were registered. If one returns kExit, the
+/// later ones are skipped and the scene ends.
+///
+/// Design adapted from an AI (Claude) suggestion; see ABOUT.TXT.
 template <typename... Components>
 class KeySystem : public System<Components...> {
 public:
+    /// A key callback. Because this is a plain function pointer, only
+    /// captureless lambdas or free functions can be used. Pass data through
+    /// the EngineView argument (or globals), not captures.
+    ///
+    /// The EngineView* is valid during the call. The action may add scenes
+    /// (deferred to the next frame, see EngineView::AddScene()) and may return
+    /// kExit to end this scene.
     typedef tSystemReturn (*Action)(EngineView<Components...>*);
     const std::string& GetName() const override {
         static std::string name("KeySystem");
         return name;
     }
 
-    // register a key with a pointer to a method with param EngineView<Components...>*
-    // keys may dictate
+    /// Calls `action` each time `key` (an ECSEngine::Key constant) is pressed.
+    /// Several actions may be registered for the same key. Register them
+    /// while building the scene, not from inside an action.
     void OnKey(unsigned int key, Action action) {
         mActions.push_back({ key, action, false });
     }
