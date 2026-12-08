@@ -44,6 +44,17 @@ back and stuns them briefly. Touching a damaging tile respawns the player.
 When a player reaches 0 health, the winner is shown for 5 seconds and the game
 returns to the menu.
 
+Game Mechanics:
+- Players collide; push against each other
+- Attacking and blocking can only happen when on the ground
+- There is no cooldown for blocking; blocking lasts for as long as player holds block button
+- When attacking, the player cannot move or jump (can still dash)
+- Attacks last 30 frames; between frames 10 and 20 is when the defender may take damage
+- 30 frame cooldown between attacks
+- When a player gets attacked, they are stunned for 10 frames and invulnerable for 90 frames
+- Dashes can occur anywhere and last 10 frames
+- 70 frame cooldown between dashes
+
 
 3. IMPLEMENTATION NOTES
 -----------------------
@@ -172,6 +183,7 @@ Aaron
     ECSEngine, adapting all systems to take a scene, and KeySystem for
     per-scene key actions.
   - Menu and pause scenes: TextComponent / TextSystem and the font.
+  - KeySystem: generalized system that maps key presses to actions for the game engine (primarily for switching scenes)
   - MatchEndSystem (winner text, return to the menu).
   - Gameplay fixes for blocking and dashing.
   - README controls table and AI usage notes.
@@ -221,6 +233,15 @@ Prompt #6 (Claude Code): Write documentation for the engine API, especially
   -> Wrote the /// documentation comments in the engine/*.h headers and the
      implementation notes in section 3 of this file. It changed comments
      only, no code.
+Prompt #7 (Claude): How to fix player sprites drawing incorrectly relative to the players bounding box. 
+    Prompted after noticing that sprite mirroring (moving left/right) had shifted in weird positions
+    Claude then led me to InputSystem.h, where the sprite was drawn relative to the players (top left) location with no offset, so it's middle was the side of the sprite
+    The fix said to add an offset that would adjust the sprites box so that it instead sits in the middle of player relative to player coords
+Prompt #8 (Claude): Players colliding with each other then moving away from each other results in them being stuck together momentarily; how to fix
+    Claude suggested to add a line that indicates a direction switch should result in a reset in velocity rather than easing from the existing velocity
+    The side effect of this is that players don't skid/glide on the ground anymore; acceptable tradeoff considering it hardly interfered with game mechanics
+
+      
 
 Other AI assistance (prompt not recorded):
   - Bounce physics for non-player objects hitting static tiles, in
