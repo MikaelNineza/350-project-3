@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "LocationComponent.h"
 #include "SystemManager.h"
 #include "TextComponent.h"
 #include <SFML/Graphics.hpp>
@@ -39,9 +40,13 @@ public:
             }
 
             auto &t = em.template GetComponent<TextComponent>(id);
+            Point2D pos = t.position;
+            if (em.template HasComponent<LocationComponent>(id)) {
+                pos = scene->GetWindowManager().WorldToWindow(em.template GetComponent<LocationComponent>(id).loc + t.position);
+            }
             sf::Text text(mFont, t.text, t.size);
             text.setOutlineThickness(3.f);
-            text.setPosition({ t.position.x - text.getLocalBounds().size.x / 2.f, t.position.y });
+            text.setPosition({ pos.x - text.getLocalBounds().size.x / 2.f, pos.y });
             scene->GetWindowManager().GetWindow()->draw(text);
         }
 

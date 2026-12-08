@@ -229,6 +229,7 @@ ScenePtr GameScene(EngineView &engine) {
     em.AddComponent(playerID, ECSEngine::MovementComponent{ECSEngine::Point2D(0.f, 0.f)});
     em.AddComponent(playerID, ECSEngine::RespawnComponent{player1Spawn});
     em.AddComponent(playerID, ECSEngine::CombatComponent{});
+    em.AddComponent(playerID, ECSEngine::TextComponent{"Player 1", 24, ECSEngine::Point2D(64.f, 0.f)});
     em.AddComponent(playerID, ECSEngine::EmitterComponent{dotSprite, {}});
 
     ECSEngine::CollisionComponent collision{};
@@ -256,6 +257,7 @@ ScenePtr GameScene(EngineView &engine) {
     em.AddComponent(playerID2, ECSEngine::MovementComponent{ECSEngine::Point2D(0.f, 0.f)});
     em.AddComponent(playerID2, ECSEngine::RespawnComponent{player2Spawn});
     em.AddComponent(playerID2, ECSEngine::CombatComponent{});
+    em.AddComponent(playerID2, ECSEngine::TextComponent{"Player 2", 24, ECSEngine::Point2D(64.f, 0.f)});
     em.AddComponent(playerID2, ECSEngine::EmitterComponent{dotSprite, {}});
 
     ECSEngine::CollisionComponent collision2{};

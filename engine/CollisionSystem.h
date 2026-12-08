@@ -6,6 +6,7 @@
 #include <limits>
 #include <cmath>
 #include <cstdint>
+#include <algorithm>
 
 #include "MathUtil.h"
 #include "ECSEngine.h"
@@ -49,6 +50,7 @@ public:
         auto &em = scene->GetEntityManager();
 			GetEntities(em);
 
+            PushPlayers(em);
 			// collisions with static objects
 			for (auto id : mDynamics) {
 				ResolveStatics(engine, scene, id);
@@ -86,6 +88,10 @@ private:
 
         AABB Offset(float dx, float dy) {
             return { left + dx, top + dy, right + dx, bottom + dy };
+        }
+
+        AABB Widen(float dx) {
+            return { left - dx, top, right + dx, bottom };
         }
     };
 
@@ -251,6 +257,34 @@ private:
         }
     }
 
+    // helper so that players cant just pass through each other
+    // players instead just push against each other with 25% of their normal speed
+    void PushPlayers(tEntityManager &em) {
+        if (mDynamics.size() != 2) {
+            return;
+        }
+
+        EntityID p1 = mDynamics[0];
+        EntityID p2 = mDynamics[1];
+        AABB p1Box = WorldBox(em, p1).Widen(kPushPadding);
+        AABB p2Box = WorldBox(em, p2).Widen(kPushPadding);
+        if (!Overlaps(p1Box, p2Box)) {
+            return;
+        }
+
+        AABB p1Prev = RectToAABB(em.template GetComponent<CollisionComponent>(p1).previousCollisionBox).Widen(kPushPadding);
+        AABB p2Prev = RectToAABB(em.template GetComponent<CollisionComponent>(p2).previousCollisionBox).Widen(kPushPadding);
+        if (std::max(p1Prev.left, p2Prev.left) - std::min(p1Prev.right, p2Prev.right) > 1.f) {
+            Shake(em, kBumpShakeSpeed, 0.f);
+        }
+
+        float overlap = std::min(p1Box.right, p2Box.right) - std::max(p1Box.left, p2Box.left);
+        float dir = p1Box.CenterX() < p2Box.CenterX() ? -1.f : 1.f;
+
+        em.template GetComponent<LocationComponent>(p1).loc.x += dir * overlap / 2.f;
+        em.template GetComponent<LocationComponent>(p2).loc.x -= dir * overlap / 2.f;
+    }
+
     static AABB RectToAABB(Rect &r) {
         return { r.topLeft.x, r.topLeft.y, r.topLeft.x + r.width, r.topLeft.y + r.height };
     }
@@ -353,6 +387,8 @@ private:
     static constexpr float dynamicsDampen = 0.9f;
     static constexpr float shakeFloat = 0.25f;
     static constexpr int shakeDuration = 6;
+    static constexpr float kPushPadding = 6.f;
+    static constexpr float kBumpShakeSpeed = 2000.f;
     std::string mName = "CollisionSystem";
     std::vector<EntityID> mStatics;
     std::vector<EntityID> mDynamics;
