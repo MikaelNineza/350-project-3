@@ -36,4 +36,12 @@ Gameplay:
     Prompt #3: How to generalize the processing of key inputs throughout the execution of the entire game, given an ECS engine that contains multiple self contained scenes (provided with assignment spec).
 
     Gave two suggestions: a generalized system that scenes can register keys for with an action (a lambda passed in main.cpp) while using the InputComponent to keep track of keys pressed at a given frame, or a separate system for each scene where keys and their associated actions are defined in each system themselves. AI then provided the details for the generalized system route + syntax help (for KeySystem.h)
+
+    Prompt #4: Given a vector of SpriteDraw elements, how can I sort them based on sComp.layer where the elements with a higher layer value should go first
+
+    This gave me the lambda for stable_sort in SpriteSystem.h.
+
+    Prompt #5: make a copy of sky.map in assets but replace every B with . in that copy and call that file buildings.map
+
+    This was used so that I can separate the sky and the buildings to give them different parallax.
     

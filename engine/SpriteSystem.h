@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <bitset>
 #include <chrono>
 #include <unordered_map>
@@ -34,6 +35,7 @@ public:
             shader->setUniform("t", seconds);
         }
 
+        std::vector<SpriteDraw> sDraws;
         for (const auto &entity : em) {
             EntityID id = entity.GetID();
             if (!em.ValidEntity(id)) {
@@ -48,34 +50,42 @@ public:
 
             SpriteComponent sComponent = em.template GetComponent<SpriteComponent>(id);
             Point2D location = em.template GetComponent<LocationComponent>(id).loc;
-            sf::Sprite &sprite = sm.GetSprite(sComponent.textureID);
-            sf::IntRect textureRect = sprite.getTextureRect(); 
-            Rect bounds = sComponent.bounds;
-            bounds.topLeft = bounds.topLeft + location; // makes bounds world coords
-            if (sComponent.worldSpace) {
-                bounds = scene->GetWindowManager().WorldToWindow(bounds);
-            }
-
-            sf::Vector2f scale{bounds.width / textureRect.size.x, bounds.height / textureRect.size.y};
-            if (sComponent.mirror) {
-                sprite.setPosition({bounds.topLeft.x + bounds.width, bounds.topLeft.y});
-                // https://www.sfml-dev.org/tutorials/3.0/graphics/transform/#scale
-                sprite.setScale({-scale.x, scale.y});
-                
-            } else {
-                sprite.setPosition({bounds.topLeft.x, bounds.topLeft.y});
-                sprite.setScale(scale);
-            }
-
-            sprite.setColor(sComponent.color);
-            window->draw(sprite, sf::RenderStates(shaderManager.GetShader(sComponent.shader)));
+            sDraws.push_back({sComponent, location});
         }
 
+
+        // From Prompt #4
+        std::stable_sort(sDraws.begin(), sDraws.end(),
+          [](const SpriteDraw& a, const SpriteDraw& b) {
+              return a.sComp.layer > b.sComp.layer;  // higher layer first
+        });
+
+        
+        for (size_t i = 0; i < sDraws.size(); ++i) {
+            const SpriteComponent sprite = sDraws[i].sComp;
+            Rect bounds = sprite.bounds;
+            bounds.topLeft = bounds.topLeft + sDraws[i].loc;
+            if (sprite.worldSpace) {
+                bounds = scene->GetWindowManager().WorldToWindow(bounds, sprite.layer);
+            }
+
+            sm.CreateSprite(sprite.textureID, bounds, sprite.color, sprite.mirror);
+            // Draws if th next sprite has a different shader
+            if (i+1 == sDraws.size() || sDraws[i+1].sComp.shader != sprite.shader) {
+                sm.draw(*window, shaderManager.GetShader(sprite.shader));
+            }
+        }
+        
         return kContinue;
     }
 
 private:
     std::chrono::time_point<std::chrono::steady_clock> t1 = std::chrono::steady_clock::now();
+
+    struct SpriteDraw {
+        SpriteComponent sComp;
+        Point2D loc;
+    };
 };
 
 }  // namespace ECSEngine
