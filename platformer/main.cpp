@@ -31,6 +31,7 @@
 #include "KeySystem.h"
 #include "TextComponent.h"
 #include "TextSystem.h"
+#include "MatchEndSystem.h"
 
 std::string gResourcePath = "../assets/";
 std::string kFont = "fonts/HonkReg.ttf"; // https://fonts.google.com/specimen/Honk/license?preview.script=Latn
@@ -295,19 +296,21 @@ ScenePtr GameScene(EngineView &engine) {
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CombatSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::MatchEndSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ParticleSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::AnimationSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::TextSystem<COMPONENTS>>(gResourcePath + kFont));
     return scene;
 }
 
 ScenePtr MenuScene(EngineView& engine) {
     ScenePtr scene = engine.MakeScene();
     AddKeys(scene);
-    AddText(scene, "STREET FIGHTER", 72, 140.f);
+    AddText(scene, "PLATFORM FIGHTER", 72, 140.f);
     AddText(scene, "Enter - start", 36, 320.f);
     AddText(scene, "Esc - quit", 36, 370.f);
     AddText(scene, "Player 1:  A/D move   W jump   B attack   V block", 22, 520.f);

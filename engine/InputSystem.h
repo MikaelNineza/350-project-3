@@ -26,6 +26,7 @@ const float kWallJumpVelocityX = 200;
 const float kDownHeldFallAcceleration = 50;
 const float kBlockSpeed = 0.2f;
 const int kJumpTime = 15;
+const int kDashFrames = 10;
 
 template <typename... Components>
 class InputSystem : public System<Components...> {
@@ -97,7 +98,7 @@ public:
             }
 
             if (combat != nullptr) {
-                combat->blocking = block && col.onGround; // can only block if on ground
+                combat->blocking = block && col.onGround && combat->attackTimer == 0;; // can only block if on ground (and not currently attacking)
                 // attack gets initiated if player not on cooldown, player is on ground, and player isnt blocking
                 if (attack && combat->attackTimer == 0 && col.onGround && !combat->blocking) {
                     combat->attackTimer = kAttackFrames;
@@ -162,6 +163,7 @@ public:
                     input.jumpTimeLeft = kJumpTime;
                     engine->GetSoundManager().GetSound("jump").play();
                 } else if (onWall && falling) {
+                } else if (onWall && falling) {
                     mov.velocity.y = -kWallJumpVelocityY;
                     mov.velocity.x = col.onLeftWall ? kWallJumpVelocityX : -kWallJumpVelocityX;
                 }
@@ -193,31 +195,26 @@ public:
 
             // cant dash if blocking
             if (dash && input.lastDash == 0 && !blocking) {
-                float dir = 0.f;
-                // dash outward if on a wall
-                if (col.onLeftWall && !col.onGround) {
-                    dir = 1.f;
-                }
-                else if (col.onRightWall && !col.onGround) {
-                    dir = -1.f;
-                }
-                // dash in held direction if on the ground
-                else if (left ^ right) {
-                    dir = left ? -1.f : 1.f;
-                }
-                if (dir != 0.f) {
-                    mov.velocity.x = dir * kDashVelocity;
-                }
+                bool dirLeft = em.template HasComponent<SpriteComponent>(id) &&
+                                  em.template GetComponent<SpriteComponent>(id).mirror;
+                mov.velocity.x = dirLeft ? -kDashVelocity : kDashVelocity;
                 input.lastDash = kDashInterval;
 
                 engine->GetSoundManager().GetSound("dash").play();
+            }
+
+            // players dont fall while dashing
+            if (input.lastDash > kDashInterval - kDashFrames) {
+                mov.velocity.y = 0.f;
+                input.jumpTimeLeft = 0;
+                gravity.disabledTimer = 1;
             }
 
             if (em.template HasComponent<AnimationComponent>(id)) {
                 auto &animation = em.template GetComponent<AnimationComponent>(id);
                 if (!col.onGround) {
                     animation.SwitchAnimation(AnimationType::Jump);
-                } else if (block) {
+                } else if (blocking) {
                     animation.SwitchAnimation(AnimationType::Block);
                 } else if (attacking) {
                     animation.SwitchAnimation(AnimationType::Attack);
